@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # SpecRocket CLI — init / update / migrate
-# 规格驱动开发（SDD）框架的命令入口 (v4.2.6)
+# 规格驱动开发（SDD）框架的命令入口 (v4.2.7)
 # Usage:
 #   ./spec-rocket init [项目名]    # 初始化新项目（兼容 init.sh）
 #   ./spec-rocket update          # 更新当前 Skill checkout（标准安装器兜底）
@@ -11,7 +11,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VERSION="4.2.6"
+VERSION="4.2.7"
 TEMPLATE="$SCRIPT_DIR/template"
 GH_REPO="https://github.com/Toketec/SpecRocket.git"
 
@@ -727,7 +727,7 @@ cmd_migrate() {
         echo "- [ ] 已解决规则入口同步失败，并同步 template/ 根目录规范 Markdown"
         echo "- [ ] 已清除允许 \`assets/state/\` 的冲突表述"
       else
-        echo "- [x] template/ 根目录规范 Markdown 已同步；项目 \`README.md\` 已保留"
+        echo "- [x] template/ 根目录规范 Markdown 已同步；项目 \`README.md\` 已保留且由 AI 在重构时处理和美化"
       fi
       if [ "${#ROOT_GUIDE_DIFF_FILES[@]}" -gt 0 ]; then
         echo "- [ ] 核对下列规则入口待迁移内容，完成有效项目信息归位"
@@ -835,6 +835,7 @@ cmd_migrate() {
   else
     echo "  项目结构已是最新。AI 仍须按 SKILL.md 审计协作边界、契约和数据基线；无共享边界或持久化时明确不适用。"
   fi
+  echo "  AI 按 SKILL.md 根据项目现状新建或美化根目录 README.md。"
 }
 
 # ============================================================

@@ -176,8 +176,8 @@ You: Enter ~/projects/legacy-app
 | Command | What it does | How long | Execution |
 |:--------|:-------------|:---------|:----------|
 | `init` | Bootstrap skeleton + git init | ⚡ 1 second | 📟 Manual / 🤖 Slash command |
-| `brainstorm` | Guided product doc → sprint creation | 💬 5 questions | 🤖 AI slash command |
-| `migrate` | Project reconstruction: intervene → understand → preserve → rebuild (works on any project, preserves original design, rebuilds to latest template structure, zero residue) | 🔄 Zero code touch | 🤖 AI slash command |
+| `brainstorm` | Guided product doc → sprint creation, then refine the project README | 💬 5 questions | 🤖 AI slash command |
+| `migrate` | Project reconstruction: intervene → understand → preserve → rebuild (works on any project, preserves original design, rebuilds to latest template structure, zero residue, and creates or polishes the project README as needed) | 🔄 Zero code touch | 🤖 AI slash command |
 | `preview` | Generate full project overview page | 👁️ Instant | 🤖 AI slash command |
 | `update` | Reinstall the complete SpecRocket Skill through the current Agent's standard installer | ⚡ Instant | 🤖 Slash command |
 

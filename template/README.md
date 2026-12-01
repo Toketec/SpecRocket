@@ -1,110 +1,102 @@
 # {Project Name}
 
-> {一句话描述这个产品做什么}
+**项目骨架已就绪。** 从一个真实的使用场景出发，确定首个版本要为用户解决的问题。
 
-> **SpecRocket 框架版本**：4.2.6
+> **SpecRocket 框架版本**：4.2.7
+> · [SpecRocket 项目](https://github.com/Toketec/SpecRocket)
+
+<p align="center">
+  <a href="#快速开始"><strong>快速开始</strong></a>
+  · <a href="#目录结构">目录结构</a>
+  · <a href="#技术栈">技术栈</a>
+  · <a href="#团队">团队</a>
+  · <a href="#项目进度">项目进度</a>
+</p>
 
 ---
 
 ## 快速开始
 
-```bash
-# 安装
-pnpm install
+1. **定义产品**
 
-# 开发
-pnpm dev
+   打开[产品概览](docs/product-overview.md)，写下谁会用它、当前在哪一步遇到困难，以及他们期待什么结果。
+2. **规划首个冲刺**
 
-# 构建
-pnpm build
+   在 AI 工具中运行 `/spec-rocket brainstorm`，梳理产品需求、创建首个冲刺，并把明确的目标和使用场景写进这份 README。
+3. **开始协作**
 
-# 类型检查
-pnpm typecheck
-```
+   阅读[协作指南](AGENTS.md)，了解从写规格、评审到交付的流程。
 
----
+<!-- 项目有可用的入口后，将此处更新为实际的最短体验路径。 -->
 
 ## 目录结构
 
-```
-├── docs/                         # ★ 稳定层 — 全版本通用产品文档
-│   ├── product-overview.md       # 产品概览
-│   ├── non-functional-reqs.md    # 非功能需求
-│   ├── visual-design.md          # 视觉设计规范
-│   ├── whitepaper.md             # 白皮书（愿景/定位/理念）
-│   └── (可选) competition-strategy.md / judge-qa.md
-│
-├── sprints/                      # ★ 迭代层 — 每次迭代的完整容器
-│   ├── _template/                # sprint 模板（docs/ + specs/）
-│   └── sp-001-冲刺名/            # 具体冲刺：docs/（产品设计）+ specs/（技术规格）
+| 要找什么 | 从哪里开始 |
+|:---------|:-----------|
+| 产品定位、目标用户和使用场景 | [产品概览](docs/product-overview.md) |
+| 每次迭代的设计和规格 | [冲刺目录](sprints/) |
+| 模块职责、数据模型和运行方式 | [架构](architecture/architecture.md) · [数据模型](architecture/data-model.md) · [运行架构](architecture/runtime.md) |
+| 配置、接口、规范和运维资料 | [运营资产](assets/README.md) |
+
+<details>
+<summary>展开骨架目录树</summary>
+
+```text
+├── docs/                         # 产品文档
+│   ├── product-overview.md
+│   ├── non-functional-reqs.md
+│   ├── visual-design.md
+│   └── whitepaper.md
+├── sprints/                      # 各次冲刺的产品设计与技术规格
+│   └── _template/
 │       ├── docs/
 │       └── specs/
-│           ├── _template/
-│           └── spec-001-前端xxx/ # 多个规格共同促成本次迭代（可并行开发）
-│
-├── architecture/                 # ★ 当前技术架构（最多 3 份 Markdown，不设 README）
-│   ├── architecture.md           # 项目代码服务、模块、边界、调用关系与技术约束
-│   ├── data-model.md             # 当前实体、关系、数据归属与演进约束
-│   ├── runtime.md                # 中间件、外部服务、部署形态、配置、可用性与恢复边界
-│   └── adrs/                     # 架构决策历史（单文件、不可变）
-│       └── _template.md
-│
-├── apps/                         # 前端/客户端应用（纯代码域，直接放框架项目）
-│   └── {app-name}/
-│
-├── businesses/                   # 后端业务服务（纯代码域，直接放框架项目）
-│   └── {service-name}/
-│
-├── tools/                        # 工作流类工具/脚本（纯代码域，直接放框架项目）
-│   └── {tool-name}/
-│
-├── assets/                       # ★ 运营资产 — 被系统/业务直接引用的文件
-│   ├── configs/                  # 配置模板库（.env.example、nginx 模板）
-│   ├── interfaces/               # 对外接口（OpenAPI、API 契约、SDK）
-│   ├── standards/                # 规范库（编码规范、数据字典、术语表）
-│   └── manuals/                  # 说明文档（部署/运维手册、FAQ）
-│
-├── scripts/                      # 项目工具脚本
-│   ├── bootstrap-project.sh      # ★ 核心脚本：创建新项目/迁移老项目
-│   └── make-pptx.js
-│
+├── architecture/                 # 当前技术架构
+│   ├── architecture.md
+│   ├── data-model.md
+│   ├── runtime.md
+│   └── adrs/                     # 架构决策历史
+├── apps/                         # 前端与客户端
+├── businesses/                   # 后端业务服务
+├── tools/                        # 项目工具与脚本
+├── assets/                       # 运营资产
+│   ├── README.md
+│   ├── configs/
+│   ├── interfaces/
+│   ├── manuals/
+│   └── standards/
 ├── .gitignore
-├── AGENTS.md                     # AI 协作规范（开发用）
-├── CLAUDE.md                     # Claude Code 入口（引用 AGENTS.md）
-└── README.md                     # 本文件
+├── AGENTS.md                     # 项目协作规则
+├── CLAUDE.md                     # Claude Code 协作入口
+└── README.md
 ```
 
-> **开发规范详见**: `AGENTS.md`（AI 协作入口）和 [ssot-convention.zh.md](https://github.com/Toketec/SpecRocket/blob/main/ssot-convention.zh.md)（完整团队规范，位于 SpecRocket 主仓库）
+</details>
 
----
+项目结构的完整约定见 [SpecRocket SSOT 规范](https://github.com/Toketec/SpecRocket/blob/main/ssot-convention.zh.md)。
 
 ## 技术栈
 
 | 层 | 技术 |
 |:---|:-----|
-| 前端 | {React / Vue / ...} |
-| 后端 | {Node.js / Go / ...} |
-| 数据库 | {PostgreSQL / MySQL / ...} |
-| 部署 | {Docker / K8s / ...} |
-
----
+| 前端 | 待确定 |
+| 后端 | 待确定 |
+| 数据库 | 待确定 |
+| 部署 | 待确定 |
 
 ## 团队
 
 | 角色 | 负责人 |
 |:----|:------|
-| PM / 产品 | @{name} |
-| TL / 技术 | @{name} |
-| Dev / 开发 | @{name} |
-| QA / 测试 | @{name} |
-
----
+| PM / 产品 | 待确认 |
+| TL / 技术 | 待确认 |
+| Dev / 开发 | 待确认 |
+| QA / 测试 | 待确认 |
 
 ## 项目进度
 
-> 本节是项目整体功能进度的唯一维护位置，只记录粗粒度能力，不描述实现细节。规格内的任务与验收状态分别在 `tasks.md`、`check.md` 维护。
+<!-- 项目整体的粗粒度功能进度只在本节维护。规格内的任务与验收状态分别在 tasks.md 和 check.md 维护。 -->
 
 | 能力 | 状态 |
 |:-----|:----:|
-| {核心能力 1} | ☐ |
-| {核心能力 2} | ☐ |
+| 首个版本的核心能力 | 待梳理 |
