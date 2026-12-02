@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # SpecRocket CLI — init / update / migrate
-# 规格驱动开发（SDD）框架的命令入口 (v4.2.7)
+# 规格驱动开发（SDD）框架的命令入口 (v4.2.8)
 # Usage:
 #   ./spec-rocket init [项目名]    # 初始化新项目（兼容 init.sh）
 #   ./spec-rocket update          # 更新当前 Skill checkout（标准安装器兜底）
@@ -11,7 +11,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VERSION="4.2.7"
+VERSION="4.2.8"
 TEMPLATE="$SCRIPT_DIR/template"
 GH_REPO="https://github.com/Toketec/SpecRocket.git"
 
@@ -140,6 +140,7 @@ cmd_migrate() {
   ARCHITECTURE_SOURCES=() # 当前架构收敛证据：每项都必须在报告中完成分类和去向映射
   LEGACY_SPECS=()     # 旧 spec 缺少架构落地边界，由 AI 补齐语义
   LEGACY_STATE_DIRS=()  # 旧版框架明确维护的状态目录；不扫描项目源码、依赖或普通业务文档
+  DIR_CLASS_ROWS=()     # 目录归类体检：与构建产物证据不符的 apps/businesses/tools 归类
   ROOT_GUIDE_DIFF_FILES=() # 根目录规则入口替换差异对应的文件
   ROOT_GUIDE_DIFFS=() # 旧入口中被新模板替换的内容，仅写入临时迁移报告
   ROOT_GUIDES_PENDING=0 # 模板根目录规范 Markdown 是否未能同步
@@ -180,7 +181,7 @@ cmd_migrate() {
 
     # 旧 sprint 文件（v2.1 ~ v2.3）检测
     while IFS= read -r f; do
-      LEGACY_NOTES+=("$f（旧版文件，AI 按迁移映射表转移内容）")
+      LEGACY_NOTES+=("${f}（旧版文件，AI 按迁移映射表转移内容）")
       REPORT_NEEDED=1
     done < <(find docs -name "ux-flows.md" -o -name "ui-wireframes.md" -o -name "user-journey-flows.md" 2>/dev/null || true)
 
@@ -254,7 +255,7 @@ cmd_migrate() {
       target="architecture/adrs/adr-$(date +%Y%m%d)-$name.md"
       if [ ! -e "$target" ]; then
         mv "$f" "$target"
-        ok "    已转移: $base → $target（历史架构决策）"
+        ok "    已转移: ${base} → ${target}（历史架构决策）"
         LEGACY_NOTES+=("$target → AI 补齐背景/决策/影响/生效规格，并把当前有效结果收敛到 architecture/*.md")
         REPORT_NEEDED=1
       else
@@ -265,7 +266,7 @@ cmd_migrate() {
     done
     while IFS= read -r f; do
       case "$f" in ADR/_template/*|ADR/ADR-*.md) continue;; esac
-      LEGACY_NOTES+=("$f（ADR 内游离文档，AI 判断归属）")
+      LEGACY_NOTES+=("${f}（ADR 内游离文档，AI 判断归属）")
       REPORT_NEEDED=1
     done < <(find ADR -type f -name "*.md" 2>/dev/null || true)
     if [ -d ADR/_template ]; then
@@ -347,6 +348,82 @@ cmd_migrate() {
     REPORT_NEEDED=1
   fi
 
+  # ═══════════════════════════════════════════════
+  # 3b. 目录归类体检（apps / businesses / tools）
+  #     只按构建产物与框架依赖证据判定，不以目录名/项目名推断
+  #     只报告，不自动移动；搬目录与改引用由 AI 复核后执行
+  # ═══════════════════════════════════════════════
+  for cur in apps businesses tools; do
+    [ -d "$cur" ] || continue
+    while IFS= read -r m; do
+      [ -d "$m" ] || continue
+      gui=""; srv=""
+
+      # --- 可独立分发到用户设备的客户端证据 ---
+      for f in tauri.conf.json src-tauri electron-builder.yml electron-builder.json electron-builder.yaml forge.config.js forge.config.ts pubspec.yaml Package.swift Info.plist; do
+        if [ -e "$m/$f" ]; then gui="$gui $f"; fi
+      done
+      if [ -n "$(find "$m" -maxdepth 1 -name '*.xcodeproj' 2>/dev/null | head -1)" ]; then gui="$gui *.xcodeproj"; fi
+      if [ -n "$(find "$m" -maxdepth 1 -name '*.xcworkspace' 2>/dev/null | head -1)" ]; then gui="$gui *.xcworkspace"; fi
+      if [ -f "$m/package.json" ] && grep -Eq '"(electron|electron-builder|@tauri-apps/[^"]+|react-native|expo)"[[:space:]]*:' "$m/package.json" 2>/dev/null; then
+        gui="$gui package.json(GUI依赖)"
+      fi
+      if [ -f "$m/Cargo.toml" ] && grep -Eq '^[[:space:]]*(eframe|egui|iced|slint|wry|tao|relm4|cacao)[[:space:]]*=' "$m/Cargo.toml" 2>/dev/null; then
+        gui="$gui Cargo.toml(GUI crate)"
+      fi
+      while IFS= read -r cs; do
+        if grep -Eiq 'UseWPF|UseWindowsForms|WinExe|Avalonia' "$cs" 2>/dev/null; then gui="$gui $(basename "$cs")(GUI)"; break; fi
+      done < <(find "$m" -maxdepth 2 -name '*.csproj' 2>/dev/null || true)
+      for req in requirements.txt pyproject.toml; do
+        if [ -f "$m/$req" ] && grep -Eiq 'pyqt5|pyqt6|pyside2|pyside6|kivy|wxpython' "$m/$req" 2>/dev/null; then
+          gui="$gui $req(GUI)"
+        fi
+      done
+
+      # --- 后端服务证据：必须有框架级依赖或对外契约，单有 Dockerfile 不算 ---
+      if [ -f "$m/package.json" ] && grep -Eq '"(express|fastify|koa|@nestjs/core|hapi|restify)"[[:space:]]*:' "$m/package.json" 2>/dev/null; then
+        srv="$srv package.json(服务框架)"
+      fi
+      for req in requirements.txt pyproject.toml; do
+        if [ -f "$m/$req" ] && grep -Eiq 'fastapi|django|flask|aiohttp|starlette|tornado' "$m/$req" 2>/dev/null; then
+          srv="$srv $req(服务框架)"
+        fi
+      done
+      if [ -f "$m/pom.xml" ] && grep -Eiq 'spring-boot|spring-web' "$m/pom.xml" 2>/dev/null; then srv="$srv pom.xml(Spring)"; fi
+      if [ -f "$m/go.mod" ] && grep -Eq 'gin-gonic/gin|labstack/echo|gofiber/fiber|google.golang.org/grpc' "$m/go.mod" 2>/dev/null; then srv="$srv go.mod(服务框架)"; fi
+      if [ -n "$(find "$m" -maxdepth 2 -name 'openapi.*' 2>/dev/null | head -1)" ]; then srv="$srv openapi(对外契约)"; fi
+
+      if [ -n "$gui" ] && [ -n "$srv" ]; then
+        suggest="apps + businesses"; ev="$gui$srv"
+      elif [ -n "$gui" ]; then
+        suggest="apps"; ev="$gui"
+      elif [ -n "$srv" ]; then
+        suggest="businesses"; ev="$srv"
+      else
+        continue   # 无强证据时不臆测，避免误报
+      fi
+      ev=$(printf '%s' "$ev" | sed 's/^ *//; s/  */ /g')
+
+      if [ "$suggest" = "apps + businesses" ]; then
+        DIR_CLASS_ROWS+=("$cur|$m|$ev|apps + businesses|按形态拆分，客户端与服务各归其位")
+      elif [ "$cur" != "$suggest" ]; then
+        note="疑似误归类"
+        base=$(basename "$m")
+        if printf '%s' "$base" | grep -Eiq 'tool|util|helper|script|工具|脚本'; then
+          note="$note；目录名含「工具/脚本」字样，不构成归类依据"
+        fi
+        DIR_CLASS_ROWS+=("$cur|$m|$ev|$suggest|$note")
+      fi
+    done < <(find "$cur" -mindepth 1 -maxdepth 1 -type d 2>/dev/null || true)
+  done
+  if [ ${#DIR_CLASS_ROWS[@]} -gt 0 ]; then
+    warn "③b 目录归类体检——发现与构建证据不符的归类（只报告，不自动移动）："
+    for row in "${DIR_CLASS_ROWS[@]}"; do
+      echo "    - $row"
+    done
+    REPORT_NEEDED=1
+  fi
+
   # 已有迭代规格需补齐 v4 架构落地边界；只报告，不自动猜测业务语义
   if [ -d sprints ]; then
     while IFS= read -r req; do
@@ -364,7 +441,7 @@ cmd_migrate() {
     mkdir -p archive
     for f in ssot-convention*.md; do
       mv "$f" "archive/$f"
-      ok "    已归档: $f → archive/$f（方法论本体文档，最新版见 SpecRocket GitHub 主仓库）"
+      ok "    已归档: ${f} → archive/${f}（方法论本体文档，最新版见 SpecRocket GitHub 主仓库）"
     done
   fi
 
@@ -485,7 +562,7 @@ cmd_migrate() {
         fi
         mv "$tmp_file" "$target_file"
         REPORT_NEEDED=1
-        ok "    已同步: $target_file（模板根目录规范）"
+        ok "    已同步: ${target_file}（模板根目录规范）"
       fi
     done
     return 0
@@ -683,6 +760,24 @@ cmd_migrate() {
       echo "| \`ui-wireframes.md\` | 布局/交互 → \`prototypes/\`；系统图表 → \`uml-pack.md\` | AI 转移 |"
       echo "| \`user-journey-flows.md\` | 旅程总览 → \`user-scenarios.md\`；流程图 → \`business-flows.md\` | AI 转移 |"
       echo ""
+      if [ ${#DIR_CLASS_ROWS[@]} -gt 0 ]; then
+        echo "## 目录归类证据矩阵（apps / businesses / tools）"
+        echo ""
+        echo "> 归类只由**服务对象与交付形态**决定，与目录名、仓库名、项目名无关。"
+        echo "> 判定顺序：①只为团队自身的开发/运维/实施/测试/交付服务 → \`tools/\`；②服务产品用户，且安装在用户设备、带界面、可独立分发 → \`apps/\`；③服务产品用户，且常驻运行、对外提供 API/数据/消息能力 → \`businesses/\`；④同时具备②③ → 按形态拆分到两个目录。"
+        echo "> **一句话判据**：把这个组件删掉，产品的最终用户会不会感知到？会 → 不是 \`tools/\`。"
+        echo "> **禁止**以名称为依据（含「工具/tool/util/helper/script/脚本」不等于 \`tools/\`）；**禁止**以有无界面为唯一依据。下表是脚本按构建产物给出的初判，AI 必须逐项复核并写明确认或驳回的证据。"
+        echo ""
+        echo "| 现有归类 | 模块目录 | 判定证据 | 建议归类 | 结论（AI 必填） |"
+        echo "|:--|:--|:--|:--|:--|"
+        for dc_row in "${DIR_CLASS_ROWS[@]}"; do
+          IFS='|' read -r dc_from dc_path dc_ev dc_should dc_note <<< "$dc_row"
+          printf '| `%s/` | `%s` | %s | **%s** | 待填写（%s） |\n' "$dc_from" "$dc_path" "$dc_ev" "$dc_should" "$dc_note"
+        done
+        echo ""
+        echo "> 确认需要移动时，同步更新所有引用路径：\`README.md\`、\`AGENTS.md\`、部署编排、CI 配置、\`assets/interfaces/\` 中的契约路径与构建脚本；只搬目录不改引用视为未完成。"
+        echo ""
+      fi
       echo "## 当前架构收敛证据矩阵（必须逐项填写）"
       echo ""
       echo "> 当前性只能填写：当前有效 / 纯历史 / 混合。当前有效或混合必须写明目标文档及具体章节；纯历史必须写明失效或替代依据。禁止只填写‘已处理’。"
@@ -823,7 +918,7 @@ cmd_migrate() {
         echo ""
       fi
     } > "$REPORT"
-    ok "已生成迁移报告: $REPORT（AI 处理完成后删除本文件）"
+    ok "已生成迁移报告: ${REPORT}（AI 处理完成后删除本文件）"
   fi
 
   echo ""

@@ -97,13 +97,13 @@ project-root/
 │   └── manuals/                      #   说明文档（部署/运维手册、FAQ）
 │                                     #   ✦ 按需取用，不强制全建
 │
-├── apps/                             # ★ 前端/客户端应用（纯代码域）
+├── apps/                             # ★ 前端/客户端应用（纯代码域）— 判定见 §4.3.1
 │   └── app-web/                      # ✦ 具体应用（框架项目，结构由框架决定）
 │
-├── businesses/                       # ★ 后端业务服务（纯代码域）
+├── businesses/                       # ★ 后端业务服务（纯代码域）— 判定见 §4.3.1
 │   └── user-service/                 # ✦ 具体服务（框架项目，结构由框架决定）
 │
-├── tools/                            # ★ 工具/脚本（纯代码域）
+├── tools/                            # ★ 团队自用辅助工具/脚本（非产品）— 判定见 §4.3.1
 │   └── backup-tool/                  # ✦ 具体工具（框架项目，结构由框架决定）
 │
 └── .gitignore                        # ★
@@ -114,7 +114,7 @@ project-root/
 - `sprints/` = **迭代层** — 每次迭代的完整容器：`docs/`（PM 产品设计）+ `specs/`（Dev 技术规格）。**多个 spec 共同促成一次迭代的所有开发任务**。上次迭代的文档和原型作为历史记录，不覆盖。
 - `architecture/` = **当前架构层** — 只维护 `architecture.md`、`data-model.md`、`runtime.md` 三份当前有效事实，不添加 README，不按冲刺复制快照。三份文档必须能脱离 ADR 独立说明系统边界、模块链路、数据生命周期、运行拓扑与失败恢复；AI 首次进入项目先读当前架构，而不是全量扫描 ADR。
 - `architecture/adrs/` = **架构决策历史** — 仅当系统边界、数据归属、一致性/安全模型或核心技术选择等架构不变量变化时新增一份单文件 ADR；ADR 解释“为什么改”，不能代替当前架构。
-- `apps/` / `businesses/` / `tools/` = **纯代码实现域** — 只关心实现，不再携带规格。**每个子目录直接放一个框架项目**（Next.js / Spring Boot / Cargo 等），目录结构由框架脚手架决定，不额外建 `src/` 壳。
+- `apps/` / `businesses/` / `tools/` = **纯代码实现域** — 只关心实现，不再携带规格。**每个子目录直接放一个框架项目**（Next.js / Spring Boot / Cargo 等），目录结构由框架脚手架决定，不额外建 `src/` 壳。**三者的归类只按「服务对象 + 交付形态」判定（见 §4.3.1），名称、有无界面均不构成依据。**
 - `assets/` = **运营资产域** — 被系统/业务/外部直接引用的工程资产（配置模板、对外接口、规范库、说明手册），由 **Ops 运营角色**产出与维护。**判定规则：文件是否被代码/部署/外部系统直接引用？是 → assets/；否且是过程文档 → docs/。** docs/specs 引用 assets 用相对链接，不复制内容（SSOT）
 - `AGENTS.md` = **AI 协作入口**，浓缩规范供 AI 读取
 
@@ -475,6 +475,52 @@ npx create-next-app@latest apps/app-web                              # 前端（
 spring init --dependencies=web,data-jpa businesses/user-service      # 后端（Spring Boot）
 cargo new tools/backup-tool                                          # 工具（Rust）
 ```
+
+#### 4.3.1 归类判定：`apps/` / `businesses/` / `tools/`（v4.2.8）
+
+> **归类只由「服务对象 + 交付形态」决定，与目录名、仓库名、项目名、组件名字无关。**
+> 名称里出现「工具 / tool / util / helper / script / 脚本」**不构成**进入 `tools/` 的理由；出现「app / client / web」**也不构成**进入 `apps/` 的理由。
+
+**判定顺序（不得跳步）**
+
+| 步骤 | 判据 | 结论 |
+|:--|:--|:--|
+| ① 服务对象 | 能力**只为团队自身**的开发 / 运维 / 实施 / 测试 / 交付服务，产品的最终用户感知不到它的存在 | `tools/` |
+| ② 交付形态（服务产品用户） | 安装在**用户设备**上、带界面、**可独立分发**（安装包 / 签名 / 自动更新 / 应用商店 / 独立版本号） | `apps/` |
+| ③ 交付形态（服务产品用户） | **常驻运行**，对外提供 API / 数据 / 消息能力，被 `apps/` 或其他服务调用 | `businesses/` |
+| ④ 同时满足 ②③ | 按形态**拆分**为两个目录（客户端进 `apps/`，服务进 `businesses/`），不合并成一个目录 | `apps/` + `businesses/` |
+
+**一句话判据（用于快速裁决）**
+
+> 把这个组件删掉，**产品的最终用户会不会感知到**？
+> 会 → 它**不是** `tools/`；不会，且只有团队自己用 → `tools/`。
+
+**硬规则**
+
+1. **命名无证据效力** —— 名称含「工具」可能正是 `apps/`，名称含「app」也可能只是内部脚本。任何归类结论都不得以名称为依据。
+2. **有无界面不是判据** —— 内部运维面板只有团队使用 → 仍是 `tools/`；装在客户机器上的无界面 CLI → 仍是 `apps/`。
+3. **必须留证据** —— 归类结论必须能指出具体证据（构建产物、分发配置、依赖清单、调用方），写不出证据的归类视为未完成。
+4. **外部分发即产品** —— 只要产物会交付到客户/终端用户手里（安装包、docker 镜像、可执行文件、上架应用），无论多小，都属产品层，不进 `tools/`。
+
+**证据参考表**
+
+| 证据 | 指向 |
+|:--|:--|
+| `tauri.conf.json` / `src-tauri/` / `electron-builder.{yml,json}` / `forge.config.*` / `package.json` 含 `electron`、`@tauri-apps/*`、`react-native`、`expo` / `*.xcodeproj` / `*.xcworkspace` / `Info.plist` / `Package.swift` / `pubspec.yaml` / `Cargo.toml` 含 `eframe`·`egui`·`iced`·`slint`·`wry`·`tao` / `*.csproj` 含 `UseWPF`·`UseWindowsForms`·`WinExe`·`Avalonia` / Python 依赖含 `PyQt`·`PySide`·`Kivy`·`wxPython` | 可独立分发的客户端 → `apps/` |
+| 对外服务框架（`fastapi` / `django` / `flask` / `spring-boot` / `express` / `nest` / `fastify` / `gin` / gRPC）或 `openapi.*` 契约，并有常驻运行形态 | 后端服务 → `businesses/` |
+| 单文件/少量脚本（`*.sh`、`Makefile`、`*.py` 等）、CI 辅助、数据初始化、交付检查清单、本地批量处理，**无独立分发、无对外接口、无终端用户** | `tools/` |
+| 仅有 `Dockerfile` | **不足以判定**，需结合是否对外提供服务能力 |
+
+**反例库（出现同类情形必须纠错）**
+
+| 反例 | 常见误判 | 正解与理由 |
+|:--|:--|:--|
+| 「视频重命名工具」，带 macOS 客户端、有安装包 | `tools/`（因为叫"工具"） | `apps/` —— 终端用户使用 + 可独立分发 |
+| 「订单巡检面板」，只给运营团队看 | `apps/`（因为有界面） | `tools/` —— 只有团队自己使用 |
+| 交付给客户现场部署的无界面 CLI | `tools/`（因为无界面） | `apps/` —— 交付到最终用户 |
+| 一次性数据迁移脚本 | `businesses/`（因为碰数据） | `tools/` —— 开发期辅助，用户无感知 |
+| 契约检查 / Mock 生成器 | `apps/`（因为独立运行） | `tools/` —— 团队自用的辅助能力 |
+| 客户端 + 本地后端一体的桌面应用 | 整包塞进 `apps/` 或 `tools/` | 按形态拆分：客户端 → `apps/`，服务 → `businesses/` |
 
 ### 4.4 architecture/ — 当前架构与决策历史（Dev 产出，全局）
 
