@@ -2,7 +2,7 @@
 
 **项目骨架已就绪。** 从一个真实的使用场景出发，确定首个版本要为用户解决的问题。
 
-> **SpecRocket 框架版本**：4.2.8
+> **SpecRocket 框架版本**：5.0.0
 > · [SpecRocket 项目](https://github.com/Toketec/SpecRocket)
 
 <p align="center">
@@ -36,7 +36,7 @@
 | 产品定位、目标用户和使用场景 | [产品概览](docs/product-overview.md) |
 | 每次迭代的设计和规格 | [冲刺目录](sprints/) |
 | 模块职责、数据模型和运行方式 | [架构](architecture/architecture.md) · [数据模型](architecture/data-model.md) · [运行架构](architecture/runtime.md) |
-| 配置、接口、规范和运维资料 | [运营资产](assets/README.md) |
+| 接口、规范和运维资料 | [运营资产](assets/README.md) |
 
 <details>
 <summary>展开骨架目录树</summary>
@@ -56,15 +56,15 @@
 │   ├── data-model.md
 │   ├── runtime.md
 │   └── adrs/                     # 架构决策历史
-├── apps/                         # 前端与客户端
-├── businesses/                   # 后端业务服务
-├── tools/                        # 项目工具与脚本
-├── assets/                       # 运营资产
+├── apps/                         # 前端 / 客户端 / 对外网关
+├── businesses/                   # 程序调用的后端业务服务
+├── tools/                        # 团队自用工具与脚本
+├── assets/                       # 运营资产（固定四类）
 │   ├── README.md
-│   ├── configs/
 │   ├── interfaces/
 │   ├── manuals/
-│   └── standards/
+│   ├── standards/
+│   └── archive/
 ├── .gitignore
 ├── AGENTS.md                     # 项目协作规则
 ├── CLAUDE.md                     # Claude Code 协作入口
@@ -72,6 +72,8 @@
 ```
 
 </details>
+
+实现模块可使用代码、配置或镜像交付。配置样板随所属模块存放，配置项和环境变量的定义见 [运行架构](architecture/runtime.md)。
 
 项目结构的完整约定见 [SpecRocket SSOT 规范](https://github.com/Toketec/SpecRocket/blob/main/ssot-convention.zh.md)。
 

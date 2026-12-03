@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # SpecRocket CLI — init / update / migrate
-# 规格驱动开发（SDD）框架的命令入口 (v4.2.8)
+# 规格驱动开发（SDD）框架的命令入口 (v5.0.0)
 # Usage:
 #   ./spec-rocket init [项目名]    # 初始化新项目（兼容 init.sh）
 #   ./spec-rocket update          # 更新当前 Skill checkout（标准安装器兜底）
@@ -11,9 +11,8 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VERSION="4.2.8"
+VERSION="5.0.0"
 TEMPLATE="$SCRIPT_DIR/template"
-GH_REPO="https://github.com/Toketec/SpecRocket.git"
 
 # ---------- 颜色 ----------
 C_GREEN='\033[0;32m'; C_YELLOW='\033[1;33m'; C_RED='\033[0;31m'; C_CYAN='\033[0;36m'; C_NC='\033[0m'
@@ -26,36 +25,7 @@ err()   { echo -e "${C_RED}❌ $*${C_NC}" >&2; }
 # init — 初始化新项目（逻辑与 init.sh 一致）
 # ============================================================
 cmd_init() {
-  if [ ! -d "$TEMPLATE" ]; then
-    err "找不到 template/ 目录。请先 clone 本仓库：git clone $GH_REPO"
-    exit 1
-  fi
-  if [ $# -eq 0 ]; then
-    TARGET_DIR="."
-    info "在当前目录初始化骨架 ... ($(pwd))"
-  else
-    NAME="$1"
-    TARGET_DIR="${2:-$NAME}"
-    if [ -d "$TARGET_DIR" ]; then
-      err "目录 '$TARGET_DIR' 已存在"
-      exit 1
-    fi
-    info "创建 $TARGET_DIR ..."
-    mkdir -p "$TARGET_DIR"
-  fi
-  info "复制骨架 ..."
-  shopt -s dotglob
-  cp -r "$TEMPLATE"/* "$TARGET_DIR/"
-  shopt -u dotglob
-  cd "$TARGET_DIR"
-  if [ ! -d .git ]; then
-    info "初始化 Git ..."
-    git init >/dev/null
-    git add . >/dev/null
-    git commit -m "init: SpecRocket project skeleton" >/dev/null 2>&1 || warn "git commit 失败（可能未配置用户信息），可稍后手动提交"
-  fi
-  ok "项目已初始化（v$VERSION 结构：docs/ + architecture/ + sprints/ + apps/businesses/tools + assets/）"
-  echo "  下一步：运行 /spec-rocket brainstorm 引导写产品文档"
+  bash "$SCRIPT_DIR/init.sh" "$@"
 }
 
 # ============================================================
@@ -131,10 +101,10 @@ cmd_migrate() {
   echo ""
 
   REPORT_NEEDED=0
-  LEGACY_NOTES=()     # 保留待确认项（内容已转移，确认后删除）
+  LEGACY_NOTES=()     # 旧结构与指引待核对项
   STRAY_DOCS=()       # 规则1：游离内容文档 → 收敛 docs/
   ROOT_STRAY_R1=()    # 规则1：根目录内容型文档 → 收敛 docs/
-  ROOT_STRAY_R2=()    # 规则2：根目录非规范项 → 归位 assets/
+  ROOT_STRAY_R2=()    # 规则2：根目录非规范项 → 核对模块、配置与运营资产的归属
   ASSETS_STRAY=()
   ARCHITECTURE_STRAY=() # architecture/ 根目录除三份当前文档外的内容，需 AI 收敛
   ARCHITECTURE_SOURCES=() # 当前架构收敛证据：每项都必须在报告中完成分类和去向映射
@@ -350,7 +320,7 @@ cmd_migrate() {
 
   # ═══════════════════════════════════════════════
   # 3b. 目录归类体检（apps / businesses / tools）
-  #     只按构建产物与框架依赖证据判定，不以目录名/项目名推断
+  #     收集构建、框架依赖和部署线索，不以目录名/项目名推断
   #     只报告，不自动移动；搬目录与改引用由 AI 复核后执行
   # ═══════════════════════════════════════════════
   for cur in apps businesses tools; do
@@ -380,7 +350,7 @@ cmd_migrate() {
         fi
       done
 
-      # --- 后端服务证据：必须有框架级依赖或对外契约，单有 Dockerfile 不算 ---
+      # --- 服务框架或契约线索，需结合调用方确认归类 ---
       if [ -f "$m/package.json" ] && grep -Eq '"(express|fastify|koa|@nestjs/core|hapi|restify)"[[:space:]]*:' "$m/package.json" 2>/dev/null; then
         srv="$srv package.json(服务框架)"
       fi
@@ -393,6 +363,19 @@ cmd_migrate() {
       if [ -f "$m/go.mod" ] && grep -Eq 'gin-gonic/gin|labstack/echo|gofiber/fiber|google.golang.org/grpc' "$m/go.mod" 2>/dev/null; then srv="$srv go.mod(服务框架)"; fi
       if [ -n "$(find "$m" -maxdepth 2 -name 'openapi.*' 2>/dev/null | head -1)" ]; then srv="$srv openapi(对外契约)"; fi
 
+      entry=""
+      if [ -f "$m/package.json" ] && grep -Eq '"(next|nuxt|astro|react-dom|@angular/core|@sveltejs/kit)"[[:space:]]*:' "$m/package.json"; then
+        entry="package.json(Web 前端依赖)"
+      fi
+      for f in nginx.conf Caddyfile; do
+        if [ -f "$m/$f" ]; then entry="$entry $f"; fi
+      done
+      if [ -n "$entry" ]; then
+        ev=$(printf '%s' "$entry$gui$srv" | sed 's/^ *//; s/  */ /g')
+        DIR_CLASS_ROWS+=("$cur|$m|$ev|待判断|核对是否为产品用户直接访问的 Web 前端或对外网关")
+        continue
+      fi
+
       if [ -n "$gui" ] && [ -n "$srv" ]; then
         suggest="apps + businesses"; ev="$gui$srv"
       elif [ -n "$gui" ]; then
@@ -400,7 +383,13 @@ cmd_migrate() {
       elif [ -n "$srv" ]; then
         suggest="businesses"; ev="$srv"
       else
-        continue   # 无强证据时不臆测，避免误报
+        for f in Dockerfile compose.yaml compose.yml docker-compose.yml docker-compose.yaml; do
+          if [ -f "$m/$f" ]; then
+            DIR_CLASS_ROWS+=("$cur|$m|$f|待判断|核对部署入口、服务对象与调用方")
+            break
+          fi
+        done
+        continue
       fi
       ev=$(printf '%s' "$ev" | sed 's/^ *//; s/  */ /g')
 
@@ -417,7 +406,7 @@ cmd_migrate() {
     done < <(find "$cur" -mindepth 1 -maxdepth 1 -type d 2>/dev/null || true)
   done
   if [ ${#DIR_CLASS_ROWS[@]} -gt 0 ]; then
-    warn "③b 目录归类体检——发现与构建证据不符的归类（只报告，不自动移动）："
+    warn "③b 目录归类体检——发现需核对归类的模块（只报告，不自动移动）："
     for row in "${DIR_CLASS_ROWS[@]}"; do
       echo "    - $row"
     done
@@ -437,11 +426,26 @@ cmd_migrate() {
   # ═══════════════════════════════════════════════
   # 4. 根目录残留 ssot-convention（方法论本体，仅应存在于主仓库）
   # ═══════════════════════════════════════════════
+  archive_legacy_file() {
+    local file="$1" dest="assets/archive/${1##*/}"
+    if [ -L assets/archive ]; then
+      LEGACY_NOTES+=("$file 待归档：assets/archive/ 是符号链接，需核对目标位置")
+      REPORT_NEEDED=1
+      return 0
+    fi
+    mkdir -p assets/archive
+    if [ -e "$dest" ] || [ -L "$dest" ]; then
+      LEGACY_NOTES+=("$file 与 $dest 同名，AI 核对内容后归档")
+      warn "    保留: $file（$dest 已存在）"
+      REPORT_NEEDED=1
+      return 0
+    fi
+    mv "$file" "$dest"
+    ok "    已归档: $file → $dest"
+  }
   if ls ssot-convention*.md >/dev/null 2>&1; then
-    mkdir -p archive
     for f in ssot-convention*.md; do
-      mv "$f" "archive/$f"
-      ok "    已归档: ${f} → archive/${f}（方法论本体文档，最新版见 SpecRocket GitHub 主仓库）"
+      archive_legacy_file "$f"
     done
   fi
 
@@ -450,9 +454,7 @@ cmd_migrate() {
   # ═══════════════════════════════════════════════
   if [ -f LICENSE ]; then
     if head -1 LICENSE | grep -q "^MIT License$" && grep -q "Toketec" LICENSE; then
-      mkdir -p archive
-      mv LICENSE archive/LICENSE
-      ok "    已归档: LICENSE → archive/LICENSE（v3.2 起模板不再预设证书，旧模板默认 MIT 已移除，如需证书请自行添加）"
+      archive_legacy_file LICENSE
       REPORT_NEEDED=1
     else
       warn "    保留: LICENSE（项目自定义证书，v3.2 起模板不再预设证书，此证书由项目自行持有）"
@@ -579,10 +581,10 @@ cmd_migrate() {
   if [ ! -d assets ]; then
     if [ -d "$TEMPLATE/assets" ]; then
       cp -r "$TEMPLATE/assets" assets
-      ok "    补齐: assets/ 运营资产骨架（configs/interfaces/standards/manuals）"
+      ok "    补齐: assets/ 运营资产骨架（interfaces/standards/manuals/archive）"
     fi
   else
-    for sub in configs interfaces standards manuals; do
+    for sub in interfaces standards manuals archive; do
       if [ ! -d "assets/$sub" ]; then
         mkdir -p "assets/$sub"
         ok "    补齐: assets/$sub/"
@@ -594,8 +596,15 @@ cmd_migrate() {
       [ "$base" = "README.md" ] && continue
       [ "$base" = "state" ] && continue
       ASSETS_STRAY+=("$f")
-    done < <(find assets -maxdepth 1 -mindepth 1 ! -name "configs" ! -name "interfaces" ! -name "standards" ! -name "manuals" 2>/dev/null || true)
+    done < <(find assets -maxdepth 1 -mindepth 1 ! -name "interfaces" ! -name "standards" ! -name "manuals" ! -name "archive" 2>/dev/null || true)
   fi
+  # 旧配置目录已不属于骨架，两份指引中的旧路径交给 AI 按项目归属更新。
+  for config_doc in assets/README.md architecture/runtime.md; do
+    if grep -Eq 'assets/configs([^[:alnum:]_.-]|$)|[|][[:space:]]*`configs/`' "$config_doc" 2>/dev/null; then
+      LEGACY_NOTES+=("$config_doc → 更新旧配置目录指引：配置项和环境变量在 architecture/runtime.md 定义，.example 样板随所属项目存放。保留有效的项目专属内容。")
+    fi
+  done
+
   # 运营资产目录自动归位（规则2）
   move_ops_dir() { # $1=源目录 $2=目标子目录
     local src="$1" dst="assets/$2"
@@ -614,14 +623,26 @@ cmd_migrate() {
       REPORT_NEEDED=1
     fi
   }
-  move_ops_dir config configs
   move_ops_dir api interfaces
   move_ops_dir manual manuals
   move_ops_dir docs-manual manuals
   move_ops_dir standards standards
+  if [ -L archive ]; then
+    LEGACY_NOTES+=("archive/ 是符号链接，需核对后归入 assets/archive/")
+    REPORT_NEEDED=1
+  elif [ -d archive ]; then
+    while IFS= read -r -d '' f; do
+      if [ "$f" = archive/.gitkeep ] && [ -f "$f" ] && [ ! -L "$f" ] && [ ! -s "$f" ]; then
+        rm -f "$f"
+      else
+        archive_legacy_file "$f"
+      fi
+    done < <(find archive -maxdepth 1 -mindepth 1 -print0)
+    rmdir archive 2>/dev/null || true
+  fi
 
   # ═══════════════════════════════════════════════
-  # 6. 游离文档扫描（规则1：收敛 docs/；规则2：归位 assets/）
+  # 6. 游离文档扫描（规则1：收敛 docs/；规则2：按归属并入项目或 assets/）
   # ═══════════════════════════════════════════════
   if [ -d docs ]; then
     while IFS= read -r f; do
@@ -647,7 +668,7 @@ cmd_migrate() {
   while IFS= read -r d; do
     base=$(basename "$d")
     case "$base" in
-      docs|architecture|sprints|apps|businesses|tools|assets|archive) continue ;;
+      docs|architecture|sprints|apps|businesses|tools|assets) continue ;;
       .*) continue ;;
     esac
     ROOT_STRAY_R2+=("$d")
@@ -680,7 +701,7 @@ cmd_migrate() {
   # 7. 报告输出
   # ═══════════════════════════════════════════════
   if [ "${#LEGACY_NOTES[@]}" -gt 0 ]; then
-    warn "检测到旧版结构，已完成结构层迁移（详见下方报告）："
+    warn "迁移发现以下待核对项（详见迁移报告）："
     for n in "${LEGACY_NOTES[@]}"; do
       echo "    - $n"
     done
@@ -693,7 +714,7 @@ cmd_migrate() {
     REPORT_NEEDED=1
   fi
   if [ "${#ROOT_STRAY_R2[@]}" -gt 0 ]; then
-    warn "检测到根目录非规范项（规则2：转移并收敛到 assets/ 对应子目录，由 AI 确认归属）："
+    warn "检测到根目录非规范项（规则2：按归属归位实现模块、项目配置和运营资产）："
     for f in "${ROOT_STRAY_R2[@]}"; do
       echo "    - $f"
     done
@@ -713,7 +734,7 @@ cmd_migrate() {
     warn "检测到旧版框架状态目录 assets/state/；AI 需逐项归位必要业务信息后删除该目录。"
   fi
   if [ "${#ASSETS_STRAY[@]}" -gt 0 ]; then
-    warn "检测到 assets/ 内散落项（规则2：归位到 configs/interfaces/standards/manuals）："
+    warn "检测到 assets/ 内散落项（规则2：归位到 interfaces/standards/manuals/archive；配置随所属项目）："
     for f in "${ASSETS_STRAY[@]}"; do
       echo "    - $f"
     done
@@ -764,9 +785,9 @@ cmd_migrate() {
         echo "## 目录归类证据矩阵（apps / businesses / tools）"
         echo ""
         echo "> 归类只由**服务对象与交付形态**决定，与目录名、仓库名、项目名无关。"
-        echo "> 判定顺序：①只为团队自身的开发/运维/实施/测试/交付服务 → \`tools/\`；②服务产品用户，且安装在用户设备、带界面、可独立分发 → \`apps/\`；③服务产品用户，且常驻运行、对外提供 API/数据/消息能力 → \`businesses/\`；④同时具备②③ → 按形态拆分到两个目录。"
+        echo "> 判定顺序：①只为团队自身的开发/运维/实施/测试/交付服务 → \`tools/\`；②服务产品用户，用户直接访问或使用客户端、Web 前端或对外网关 → \`apps/\`；③服务产品用户，由程序调用的常驻 API/数据/消息服务 → \`businesses/\`；④同时具备②③ → 按形态拆分到两个目录。"
         echo "> **一句话判据**：把这个组件删掉，产品的最终用户会不会感知到？会 → 不是 \`tools/\`。"
-        echo "> **禁止**以名称为依据（含「工具/tool/util/helper/script/脚本」不等于 \`tools/\`）；**禁止**以有无界面为唯一依据。下表是脚本按构建产物给出的初判，AI 必须逐项复核并写明确认或驳回的证据。"
+        echo "> **禁止**以名称为依据（含「工具/tool/util/helper/script/脚本」不等于 \`tools/\`）；**禁止**以有无界面为唯一依据。只有配置或使用外部镜像的项目也按同一规则归类。下表列出构建与部署线索，AI 必须逐项复核并写明确认或驳回的证据。"
         echo ""
         echo "| 现有归类 | 模块目录 | 判定证据 | 建议归类 | 结论（AI 必填） |"
         echo "|:--|:--|:--|:--|:--|"
@@ -793,7 +814,7 @@ cmd_migrate() {
       fi
       echo "| 当前代码与模块入口 | 当前有效 | 待填写 | 记录与旧 ADR 不一致处及采用依据 |"
       echo "| 数据 migration/schema | 待判断 | 待填写 | 无持久化时标记不适用；有持久化时记录所属服务、当前 schema/migration 与语义映射 |"
-      echo "| 部署编排、CI 与配置模板 | 当前有效 | 待填写 | 记录运行单元、依赖、健康、故障与恢复证据 |"
+      echo "| 部署编排、CI 与配置 | 当前有效 | 待填写 | 记录运行单元、依赖、健康、故障与恢复证据 |"
       echo "| 公共契约与外部端口 | 待判断 | 待填写 | 无共享边界时标记不适用；有共享边界时进入下方契约重建矩阵 |"
       echo ""
       echo "## 共享协作边界与契约重建矩阵（逐项判断）"
@@ -852,7 +873,7 @@ cmd_migrate() {
       echo "## 待 AI 处理项"
       echo ""
       if [ ${#LEGACY_NOTES[@]} -gt 0 ]; then
-        echo "### 已转移待确认（内容已复制，确认后删除原件）"
+        echo "### 旧结构与指引待核对"
         echo ""
         for n in "${LEGACY_NOTES[@]}"; do
           echo "- $n"
@@ -892,7 +913,9 @@ cmd_migrate() {
         echo ""
       fi
       if [ "${#ROOT_STRAY_R2[@]}" -gt 0 ]; then
-        echo "### 根目录非规范项（规则2，AI 归位 assets/）"
+        echo "### 根目录非规范项（规则2，AI 核对归属）"
+        echo ""
+        echo "实现模块按服务对象和交付形态归入 apps/、businesses/ 或 tools/。配置随所属项目存放，运营资产归入 assets/ 对应目录。归位后同步更新引用。"
         echo ""
         for f in "${ROOT_STRAY_R2[@]}"; do
           echo "- $f"
@@ -900,7 +923,7 @@ cmd_migrate() {
         echo ""
       fi
       if [ "${#ASSETS_STRAY[@]}" -gt 0 ]; then
-        echo "### assets/ 待归位（规则2）"
+        echo "### assets/ 待归位（规则2，配置随所属项目，其余按四类归位）"
         echo ""
         for f in "${ASSETS_STRAY[@]}"; do
           echo "- $f"
@@ -910,7 +933,7 @@ cmd_migrate() {
       if [ "${#ARCHITECTURE_STRAY[@]}" -gt 0 ]; then
         echo "### architecture/ 根目录待收敛项"
         echo ""
-        echo "> 当前架构根目录只保留 architecture.md、data-model.md、runtime.md，不建立 README。将当前有效事实合并到三份文档；历史决策进入 architecture/adrs/；操作手册或配置进入 assets/。"
+        echo "> 当前架构根目录只保留 architecture.md、data-model.md、runtime.md，不建立 README。将当前有效事实合并到三份文档；历史决策进入 architecture/adrs/；操作手册进入 assets/manuals/，配置随所属项目存放。"
         echo ""
         for f in "${ARCHITECTURE_STRAY[@]}"; do
           echo "- $f"
@@ -943,7 +966,7 @@ case "${1:-help}" in
   help|-h|--help|"")
     echo "SpecRocket CLI v$VERSION"
     echo "Usage:"
-    echo "  ./spec-rocket init [项目名]    # 初始化新项目（无参=当前目录）"
+    echo "  ./spec-rocket init [项目名]    # 无参先询问项目名，在当前目录下创建同名项目"
     echo "  ./spec-rocket update          # 更新当前 Skill checkout（优先使用 Agent 标准安装器）"
     echo "  ./spec-rocket migrate [路径]   # 项目重构（介入 → 理解 → 保持 → 重构，零残留）"
     ;;

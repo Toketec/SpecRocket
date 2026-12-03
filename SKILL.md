@@ -3,7 +3,7 @@ name: spec-rocket
 description: "斜杠命令 /spec-rocket — 规格驱动开发（SDD）框架。子命令：init, brainstorm, migrate, preview, update。"
 license: MIT
 metadata:
-  version: "4.2.8"
+  version: "5.0.0"
 ---
 
 # `/spec-rocket` — SpecRocket 项目引导命令
@@ -29,8 +29,8 @@ SpecRocket/                      ← 本仓库
 │   ├── docs/                   ← 稳定层产品文档模板（含 whitepaper.md）
 │   ├── sprints/_template/      ← 迭代容器模板（docs/ 产品设计 + specs/ 技术规格）
 │   ├── architecture/           ← 当前架构 3 文件 + adrs/ 单文件决策历史（无 README）
-│   ├── assets/                 ← 运营资产模板（configs/interfaces/standards/manuals）
-│   ├── apps/businesses/tools/  ← 纯代码域模板（直接放框架项目，无 specs/）
+│   ├── assets/                 ← 运营资产模板（interfaces/standards/manuals/archive）
+│   ├── apps/businesses/tools/  ← 实现域模板（可用代码、配置或镜像，规格在冲刺内）
 │   └── ...
 ├── README.md                   ← 项目介绍
 ├── LICENSE                     ← MIT License
@@ -57,7 +57,7 @@ SpecRocket/                      ← 本仓库
 
 | 命令 | 用途 |
 |:----|:------|
-| `init [项目名]` | 从 template/ 目录复制骨架。无参=当前目录，有参=新建项目目录 |
+| `init [项目名]` | 从 template/ 目录复制骨架到当前目录下的同名新项目。无参时先询问项目名 |
 | `brainstorm` | 引导用户描述产品 → 自动生成产品文档 + 创建 sprint，并完善和美化项目 README |
 | `migrate` | 项目重构：介入 → 理解 → 保持 → 重构（不区分是否 SpecRocket 项目，保持原有设计不变，重构到最新模板结构，零残留，并按需新建或美化项目 README） |
 | `preview` | 扫描项目 → 生成 dark-theme 可视化预览页 |
@@ -67,22 +67,23 @@ SpecRocket/                      ← 本仓库
 
 ## `/spec-rocket init` — 建新项目
 
-**做什么：** 从 `template/` 目录（与主仓库共享 .git，非 submodule）复制 SpecRocket 骨架到目标项目，初始化 Git。**无参时在当前目录初始化，有参时创建项目目录。**
+**做什么：** 从 `template/` 目录（与主仓库共享 .git，非 submodule）复制 SpecRocket 骨架到目标项目，初始化 Git。**项目建在调用时的当前目录下，项目名与新建的子目录名相同。父目录可以已有内容。**
 
 **手动执行（无 AI 时）：**
 ```bash
-./init.sh              # 在当前目录初始化
-./init.sh 项目名        # 创建目录并初始化
+/path/to/SpecRocket/init.sh           # 先在终端询问项目名
+/path/to/SpecRocket/init.sh "项目名"  # 在当前目录下创建同名项目
 ```
 
 **AI 斜杠命令执行时：**
 1. **判断目标：**
-   - 无参数 → 在当前目录 `.` 进行初始化
-   - 有参数 `项目名` → 创建目录 `项目名` 并进入
-2. **获取模板：** 如果当前不在 SpecRocket 仓库内，先 `git clone https://github.com/Toketec/SpecRocket.git` 到临时目录，获取 `template/` 内容
-3. 复制 `template/` 全部内容到目标目录
-4. 执行 `git init` + 首次提交
-5. 完成初始化。告诉用户骨架已就位，建议下一步跑 `/spec-rocket brainstorm` 引导填写产品文档。
+   - 无参数 → 在对话中询问「项目名称是什么？」，等用户回复后再创建同名子目录。
+   - 有参数 `项目名` → 直接用参数作为项目名和子目录名。
+   - 项目名须为有效的单个目录名。名称无效或调用目录下已有同名路径时，请用户换一个名称。
+2. **获取模板：** 使用已安装的完整 Skill 包或本地 SpecRocket 仓库。两者均不可用时，先 `git clone https://github.com/Toketec/SpecRocket.git` 到临时目录，获取 `template/` 内容。
+3. 在原调用目录执行 `/path/to/SpecRocket/spec-rocket init "项目名"`。脚本创建同名子目录，复制 `template/` 全部内容并写入项目名。
+4. 脚本在新项目中执行 `git init` 并尝试首次提交。首次提交失败时，告知用户 Git 错误和暂存状态。
+5. 完成初始化。进入新建的项目目录，告诉用户骨架已就位，建议下一步跑 `/spec-rocket brainstorm` 引导填写产品文档。
 
 ---
 
@@ -170,8 +171,8 @@ SpecRocket/                      ← 本仓库
 | 步骤 | 判据 | 结论 |
 |:--|:--|:--|
 | ① | 只为团队自身的开发 / 运维 / 实施 / 测试 / 交付服务，产品最终用户感知不到它 | `tools/` |
-| ② | 服务产品用户，装在用户设备上、可独立分发（安装包 / 签名 / 自动更新 / 应用商店 / 独立版本号） | `apps/` |
-| ③ | 服务产品用户，常驻运行、对外提供 API / 数据 / 消息能力 | `businesses/` |
+| ② | 服务产品用户，且用户**直接访问或使用**：客户端制品（安装包 / 签名 / 上架）、Web 前端、对外网关 | `apps/` |
+| ③ | 服务产品用户，但只被**程序或`apps/`**调用（用户不直接访问）：常驻的 API / 数据 / 消息服务 | `businesses/` |
 | ④ | 同时满足 ②③ | 拆分为 `apps/` + `businesses/`，不合并 |
 
 **一句话判据：** 把它删掉，**产品的最终用户会不会感知到**？会 → 不是 `tools/`。
@@ -184,6 +185,12 @@ SpecRocket/                      ← 本仓库
 4. 产物会交付到客户/终端用户手里（安装包、镜像、可执行文件），无论多小 → 属产品层，不进 `tools/`。
 
 **典型误判（必须纠错）：** 「视频重命名工具」带 macOS 客户端 → 应为 `apps/`，不是 `tools/`；「订单巡检面板」只有运营团队用 → 应为 `tools/`，不是 `apps/`。
+
+外部程序直接调用的业务 API 归 `businesses/`，负责对外接入或转发的网关归 `apps/`。
+
+只含配置或直接使用外部镜像的项目，同样按上表判定。根据 `architecture/runtime.md` 中定义的配置项和环境变量，在所属项目的实际配置位置提供样板，例如 `.env.example` 或 `application.yml.example`。试运行或部署时，复制为框架读取的文件名并填写环境值。
+
+骨架预置四类运营资产目录，项目按需使用：`assets/interfaces/` 放对外接口，`assets/standards/` 放标准与规范，`assets/manuals/` 存放部署、运维、运营及外部参考文档，`assets/archive/` 存放素材、二进制产物和需要留存的资料，包括暂时没有现行引用的资料。
 
 **归类结论必须带证据**（构建产物、分发配置、依赖清单、调用方）。写不出证据的归类视为未完成。
 
@@ -213,11 +220,11 @@ SpecRocket/                      ← 本仓库
 - **迁移模块规格**：`{apps|businesses|tools}/*/specs/SPEC-{APP|BIZ|TOOL}-NNN_xxx/` → 按 spec 头部「基于冲刺」字段归入 `sprints/sp-NNN-xxx/specs/spec-NNN-xxx/`（脚本报告，AI 执行内容转移 + 重新编号）
 - **迁移历代架构结构**：`ADR/ADR-NNN_xxx.md` → `architecture/adrs/adr-YYYYMMDD-xxx.md`；3.x `adrs/adr-*/` 三文件目录 → `architecture/adrs/adr-*.legacy/`，完整保留后由 AI 提炼为单文件 ADR，并把当前有效结果收敛进 `architecture/*.md`
 - **扫描旧规格阶段语义**：已有 `requirements.md` 缺少“架构落地边界”时只报告，不由脚本猜测；AI 结合代码、上下游规格和验收记录补齐架构基线、进入状态、实现程度、退出状态、临时实现与收口责任
-- **清理废弃目录**：`sprint-000_initial/`（纯模板直接删；含内容转 `.legacy` 待转移）；根目录 `ssot-convention*.md` 归档到 `archive/`
-- **处理遗留 LICENSE**：模板默认证书（MIT + Toketec 署名）→ 归档；自定义证书 → 保留
+- **清理废弃目录**：`sprint-000_initial/`（纯模板直接删；含内容转 `.legacy` 待转移）；根目录 `ssot-convention*.md` 归档到 `assets/archive/`；根目录旧 `archive/` 合并到该处，冲突由 AI 处理
+- **处理遗留 LICENSE**：模板默认许可证（MIT + Toketec 署名）→ `assets/archive/`；自定义证书 → 保留
 - **扫描 visual-design 混入业务设计**：检测 `docs/visual-design.md` 中疑似业务形态（页面/布局/内容/线框关键词）→ 报告 AI 转移到 `sprints/*/docs/prototypes/prototypes.md`，visual-design.md 只留审美边界
 - **扫描游离文档**：docs/ 全递归（排除 sprints/）+ 根目录非白名单内容 → 报告收敛
-- **扫描根目录非规范项** → 报告转移收敛到 assets/ 对应子目录
+- **扫描根目录非规范项**：报告待归位项。实现模块按服务对象和交付形态归类，配置随所属项目存放，运营资产进入 `assets/` 对应目录。检测到 `assets/README.md` 或 `architecture/runtime.md` 仍引用旧配置目录时，在迁移报告中逐份列出。
 - **目录归类体检**：按构建产物与依赖证据扫描 `apps/` `businesses/` `tools/` 下的每个模块，把疑似误归类写入报告「目录归类证据矩阵」；只报告，不自动移动目录
 - **定向检查旧版框架状态**：只检查 `assets/state/`、旧规则入口及其他明确的 SpecRocket 历史结构，不按 hash、版本号、时间戳等关键词扫描项目源码、依赖、配置或普通业务文档
 - **同步项目级规则入口**：`migrate` 在整文件替换根目录规范 Markdown（当前为 `AGENTS.md`、`CLAUDE.md`）前，先比较旧文件与最新模板，将差异写入临时的 `MIGRATION-REPORT.md`；不复制 `.legacy` 副本，不依赖 Git。项目名沿用现有值，根目录 `README.md` 不覆盖且交给 AI 在重构时处理和美化
@@ -231,7 +238,7 @@ AI 在动手前先读项目——**理解是保持的前提，不知道原有设
 |:------|:--------|
 | `README.md` + 根目录文件 | 项目是什么、主语言、构建工具 |
 | 源码目录结构 | 模块划分、领域边界 |
-| `apps/` `businesses/` `tools/` 下的每个模块 | **归类是否正确**：按其服务对象（团队自己 / 产品用户）与交付形态（可独立分发客户端 / 常驻服务 / 辅助脚本）判定，依据构建产物、分发配置、依赖清单；**名称不作为依据**（见「目录归类判定」节） |
+| `apps/` `businesses/` `tools/` 下的每个模块 | **归类是否正确**：按其服务对象（团队自己 / 产品用户）与交付形态（用户直接使用的客户端、Web 前端或对外网关 / 程序调用的常驻服务 / 团队自用工具）判定，依据构建产物、分发配置、依赖清单；**名称不作为依据**（见「目录归类判定」节） |
 | 现有文档（docs/ 等） | 已有产品/业务设计意图 |
 | 关键配置（package.json / Cargo.toml 等） | 技术栈 |
 | 现有部署配置、服务编排与旧 ADR | 当前运行依赖、架构不变量和历史决策；逐项登记到迁移报告的架构证据矩阵 |
@@ -256,7 +263,7 @@ AI 在动手前先读项目——**理解是保持的前提，不知道原有设
 | `ux-flows.md` | 旅程部分 → `sprints/sp-NNN-*/docs/user-scenarios.md`；流程部分 → `business-flows.md` |
 | `ui-wireframes.md` | 布局/交互 → `docs/prototypes/prototypes.md` + `prototype.html`；系统图表 → `uml-pack.md` |
 | `user-journey-flows.md` | 旅程总览 → `user-scenarios.md`；流程图 → `business-flows.md` |
-| `visual-design.md` 混入的业务设计（页面/布局/内容/线框） | → `sprints/sp-NNN-*/docs/prototypes/prototypes.md`（无对应冲刺 → 最近冲刺或 archive/）；visual-design.md 只留审美边界 |
+| `visual-design.md` 混入的业务设计（页面/布局/内容/线框） | → `sprints/sp-NNN-*/docs/prototypes/prototypes.md`（无对应冲刺 → 最近冲刺或 assets/archive/）；visual-design.md 只留审美边界 |
 | `docs/sprints/sprint-NNN_xxx/` 其余文档 | → `sprints/sp-NNN-xxx/docs/` 对应文件 |
 | `{apps\|businesses\|tools}/*/specs/SPEC-{APP\|BIZ\|TOOL}-NNN_xxx/` | → 归属冲刺的 `sprints/sp-NNN-xxx/specs/spec-NNN-xxx/`（四文件；重新编号；头部改写覆盖范围） |
 | `ADR/ADR-NNN_xxx.md` | → `architecture/adrs/adr-YYYYMMDD-xxx.md`，补齐背景/决策/影响/生效规格；当前有效结果写入 `architecture/*.md` |
@@ -264,8 +271,8 @@ AI 在动手前先读项目——**理解是保持的前提，不知道原有设
 | 旧 spec `requirements.md` | 原位补齐架构基线、进入/退出状态、实现程度、临时实现与收口责任；已完成规格只补事实，不改写历史交付边界 |
 | `MIGRATION-REPORT.md` 中 `AGENTS.md` / `CLAUDE.md` 的替换差异 | 检查被删除的项目信息：已在其他权威文档存在、已失效或属于旧框架的内容保持删除；仍有效且仅存于旧入口的内容，按语义合并到 `README.md`、`docs/` 或最新 Sprint、`architecture/` 或 `assets/` 的对应权威位置 |
 | 归类错误的既有模块（如带客户端的「工具」被放进 `tools/`） | 物理移动到正确目录（客户端 → `apps/`，服务 → `businesses/`），并同步更新 `README.md`、`AGENTS.md`、部署编排、CI 与 `assets/interfaces/` 路径；只搬目录不改引用视为未完成 |
-| 根目录或非规范位置的代码目录 | `apps/` / `businesses/` / `tools/`（按「目录归类判定」节，证据优先、禁止按名称） | AI 归位并同步更新引用路径 |
-| 全局 `spec/` + `_catalog.yaml` | 内容归入对应冲刺 specs/ 或 archive/（AI 判断） |
+| 根目录或非规范位置的实现模块 | 按「目录归类判定」归入 `apps/`、`businesses/` 或 `tools/`，并同步更新引用路径 |
+| 全局 `spec/` + `_catalog.yaml` | 内容归入对应冲刺 specs/ 或 assets/archive/（AI 判断） |
 | `sprint-000_initial.legacy/` | 基线设计转移至 `sp-001-*/docs/` 后删除 |
 | 旧规则入口或 `assets/state/` 中明确属于 Agent 自用且无实际用途的状态信息 | 删除对应内容，不在项目内另行转存 |
 | 上述旧框架位置中仍有业务、发布、构建、安全或兼容用途的信息 | 迁入对应唯一权威位置 |
@@ -274,7 +281,8 @@ AI 在动手前先读项目——**理解是保持的前提，不知道原有设
 **第 4 步：重构（脚本 + AI）**
 
 - **补齐新骨架**（只添加不存在的文件，不覆盖已有业务内容）：`AGENTS.md`、`.gitignore`、`docs/*`、`architecture/{architecture,data-model,runtime}.md`、`architecture/adrs/_template.md`、最新版 `sprints/_template/`、`apps|businesses|tools/` `.gitkeep`、`assets/`
-- **归位代码域**：把根目录或非规范位置的项目代码，按「目录归类判定」节归入 `apps/` / `businesses/` / `tools/`（**证据优先，禁止按名称**）；每个子目录直接放一个框架项目，不额外建 `src/` 壳；移动后同步更新构建脚本、部署编排、CI 与文档中的路径。
+- **归位实现模块**：把根目录或非规范位置的实现模块，按「目录归类判定」节归入 `apps/` / `businesses/` / `tools/`（**证据优先，禁止按名称**）；每个子目录直接放一个项目，沿用其框架结构或配置与镜像构建结构；移动后同步更新构建脚本、部署编排、CI 与文档中的路径。把旧 `assets/configs/` 或根目录 `config/` 的配置按引用关系并入所属项目，并同步配置路径和引用。按报告更新 `assets/README.md` 和 `architecture/runtime.md` 中的旧指引，保留有效的项目专属内容。
+- **整理运营资产**：按四类目录归位；根目录旧 `archive/` 和 `assets/archive/` 有同名内容时，保留各版本至确认去向后再合并。
 - **收敛当前架构**：结合代码、数据迁移、部署配置和旧 ADR，填写三份当前文档并删除模板占位。三份文档必须共同构成当前架构 SSOT，而不是 ADR 索引、执行摘要或链接集合：
   - `architecture.md` 覆盖系统责任边界、模块拓扑与依赖方向、主要业务/技术链路、跨模块约束和安全边界；
   - `data-model.md` 覆盖领域聚合、事实源与所有权、可变/不可变分层、关系和状态生命周期、一致性/并发/审计与数据演进；
@@ -287,7 +295,7 @@ AI 在动手前先读项目——**理解是保持的前提，不知道原有设
 - **处理旧版框架状态**：检查迁移报告中的规则入口替换差异，并只对 `assets/state/` 中明确存在的内容逐项判断用途。必要业务信息归位，其余删除；禁止扩展为全仓关键词扫描。
 - **升级规格模板**：旧 `_template` 不同则先保留为 `.legacy-v3`，安装最新版后由 AI 核对清理
 - **已有 sprint 补齐**：`prototypes/prototypes.md` 缺失时从模板复制（UI 设计文档）
-- **收敛游离文档**：按映射表归入对应 sprint docs/ 或 assets/ 或 archive/
+- **收敛游离文档**：按映射表归入对应 sprint docs/ 或 assets/
 - **整理项目 README**：依据现有文档、代码和配置，写清项目用途、已可用能力和上手方式。根目录 `README.md` 缺失或为空时，参考模板新建。有内容时原位美化，优先改善开头、导航和快速开始，保留有效的安装命令、示例、署名和链接，并更新因迁移而变化的路径。结构已经符合规范时，仍按项目现状处理 README。
 
 **第 5 步：验收（AI 执行）**
@@ -453,11 +461,11 @@ sprints/sp-001-核心交易/specs/
 ## 完整使用路径
 
 ```chat
-# 场景 A：新项目（空目录）
-你：帮我进入一个新项目目录
-AI：已进入 ~/projects/my-app（空目录）
+# 场景 A：新项目
+你：帮我进入 ~/projects
+AI：已进入 ~/projects
 → 你：/spec-rocket init "我的项目"
-→ AI：从 template/ 复制骨架 → git init
+→ AI：在 ~/projects/我的项目 复制骨架并初始化 Git
 → 你：/spec-rocket brainstorm
 → AI：5 问引导 → 生成产品文档 + sprint
 

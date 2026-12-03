@@ -1,6 +1,6 @@
 # SSOT — 规格驱动开发规范手册
 
-> **版本**: 4.1.1
+> **版本**: 5.0.0
 > **用途**: 本文档是 SSOT（Single Source of Truth）规格驱动开发的完整规范。每个团队成员在加入时应阅读一次。
 > **AI 协作入口**: `AGENTS.md`（AI 读取的浓缩版，位于根目录）
 > **核心理念**: 一次冲刺 = 一个完整容器（PM 产品设计 + Dev 技术规格）。`architecture/` 维护三份当前架构事实，`architecture/adrs/` 只保存低频、不可变的架构决策历史；spec 是可执行的小迭代，记录当前架构在本阶段实现到什么程度。
@@ -13,7 +13,7 @@
 
 | # | 优势 | 说明 |
 |:-:|:----|:------|
-| 1 | **结构更轻量** | 无 package.json、无构建工具链、无 VS Code 绑定。当前架构最多 3 份文档且不设 README，配合迭代容器、单文件 ADR 与产品文档模板。`curl \| bash` 一键初始化 |
+| 1 | **结构更轻量** | 无 package.json、无构建工具链、无 VS Code 绑定。当前架构最多 3 份文档且不设 README，配合迭代容器、单文件 ADR 与产品文档模板。运行 `/spec-rocket init [项目名]` 或框架的 `init.sh [项目名]`，在当前目录下创建同名项目；省略参数时先询问项目名 |
 | 2 | **边界定位清晰，适合企业协作** | 五步法（PM→Dev+AI→评审→AI编码→Dev收尾）明确每个角色职责边界。PM 不需要懂技术实现，Dev 不需要反复解释需求，AI 不跳步骤不改方案 |
 | 3 | **阶段切片，可组合复原** | 一次冲刺拆多个 spec。优先解耦，也允许契约稳定、责任明确的有向依赖；按依赖顺序执行可等价复原各阶段的功能、业务逻辑、数据行为和产品外观 |
 | 4 | **可脱离 AI 工具独立交付** | `_template/` + 命名约定 + 目录职责表构成完整的项目管理框架。即使所有 AI 工具消失，团队仍可按此结构交付、复用、维护 |
@@ -39,7 +39,7 @@ project-root/
 │
 ├── AGENTS.md                         # ★ AI 协作入口（五步开发流程规范）
 ├── CLAUDE.md                         # Claude Code 入口（引用 AGENTS.md）
-├── README.md                         # ★ 项目介绍（`init` 时填入项目名）
+├── README.md                         # ★ 项目介绍（`init` 时填入项目名，之后再完善项目介绍）
 │
 ├── docs/                             # ★ 稳定层 — 全版本通用的产品规划文档
 │   ├── product-overview.md           # ★ 产品概览（用户画像、核心场景、术语表）
@@ -82,25 +82,25 @@ project-root/
 │           └── ...
 │
 ├── architecture/                     # ★ 当前技术架构（根目录最多 3 份 Markdown，无 README）
-│   ├── architecture.md               # ★ 项目代码服务、模块、边界、调用关系与技术约束
+│   ├── architecture.md               # ★ 应用、服务、工具、边界、调用关系与技术约束
 │   ├── data-model.md                 # ★ 当前实体、关系、数据归属与演进约束
 │   ├── runtime.md                    # ★ 中间件、外部服务、部署形态、配置、可用性与恢复边界
 │   └── adrs/                         # ★ 架构决策历史
 │       ├── _template.md              # ★ 单文件 ADR 模板
-│       └── adr-0001-订单系统边界.md  # ✦ 一份已生效、不可变的历史决策
+│       └── adr-19700101-订单系统边界.md  # ✦ 一份已生效、不可变的历史决策
 │
-├── assets/                           # ★ 运营资产 — 被系统/业务直接引用的文件
-│   ├── README.md                     # ★ 定位说明（判定规则 + 角色边界）
-│   ├── configs/                      #   配置模板库（.env.example、nginx 模板）
-│   ├── interfaces/                   #   对外接口（OpenAPI、API 契约、SDK）
-│   ├── standards/                    #   规范库（编码规范、数据字典、术语表）
-│   └── manuals/                      #   说明文档（部署/运维手册、FAQ）
-│                                     #   ✦ 按需取用，不强制全建
+├── assets/                           # ★ 运营资产（固定四类）
+│   ├── README.md                     # ★ 资产归位、使用约定与契约维护
+│   ├── interfaces/                   #   对外接口文件
+│   ├── standards/                    #   标准与规范
+│   ├── manuals/                      #   文档存档
+│   └── archive/                      #   素材存档
+│                                     #   ✦ 骨架预置，按需使用
 │
-├── apps/                             # ★ 前端/客户端应用（纯代码域）— 判定见 §4.3.1
+├── apps/                             # ★ 前端/客户端/对外网关（实现域）— 判定见 §4.3.1
 │   └── app-web/                      # ✦ 具体应用（框架项目，结构由框架决定）
 │
-├── businesses/                       # ★ 后端业务服务（纯代码域）— 判定见 §4.3.1
+├── businesses/                       # ★ 后端业务服务（实现域）— 判定见 §4.3.1
 │   └── user-service/                 # ✦ 具体服务（框架项目，结构由框架决定）
 │
 ├── tools/                            # ★ 团队自用辅助工具/脚本（非产品）— 判定见 §4.3.1
@@ -114,8 +114,8 @@ project-root/
 - `sprints/` = **迭代层** — 每次迭代的完整容器：`docs/`（PM 产品设计）+ `specs/`（Dev 技术规格）。**多个 spec 共同促成一次迭代的所有开发任务**。上次迭代的文档和原型作为历史记录，不覆盖。
 - `architecture/` = **当前架构层** — 只维护 `architecture.md`、`data-model.md`、`runtime.md` 三份当前有效事实，不添加 README，不按冲刺复制快照。三份文档必须能脱离 ADR 独立说明系统边界、模块链路、数据生命周期、运行拓扑与失败恢复；AI 首次进入项目先读当前架构，而不是全量扫描 ADR。
 - `architecture/adrs/` = **架构决策历史** — 仅当系统边界、数据归属、一致性/安全模型或核心技术选择等架构不变量变化时新增一份单文件 ADR；ADR 解释“为什么改”，不能代替当前架构。
-- `apps/` / `businesses/` / `tools/` = **纯代码实现域** — 只关心实现，不再携带规格。**每个子目录直接放一个框架项目**（Next.js / Spring Boot / Cargo 等），目录结构由框架脚手架决定，不额外建 `src/` 壳。**三者的归类只按「服务对象 + 交付形态」判定（见 §4.3.1），名称、有无界面均不构成依据。**
-- `assets/` = **运营资产域** — 被系统/业务/外部直接引用的工程资产（配置模板、对外接口、规范库、说明手册），由 **Ops 运营角色**产出与维护。**判定规则：文件是否被代码/部署/外部系统直接引用？是 → assets/；否且是过程文档 → docs/。** docs/specs 引用 assets 用相对链接，不复制内容（SSOT）
+- `apps/` / `businesses/` / `tools/` = **实现域** — 只关心实现，不再携带规格。每个子目录对应一个项目，包含其实现和配置。实现可以使用框架代码（Next.js / Spring Boot / Cargo 等，目录结构由框架脚手架决定，不额外建 `src/` 壳），也可以只含配置与镜像构建或直接使用外部镜像。规格统一放在冲刺中。模块按服务对象和交付形态归类（见 §4.3.1）。
+- `assets/` = **运营资产域** — 由 Ops 维护，按用途归入四类目录（见 §4.5）。
 - `AGENTS.md` = **AI 协作入口**，浓缩规范供 AI 读取
 
 > **关键约束**: `docs/` 根目录不存放版本迭代型文档（如场景、流程、图表、原型）。迭代型产品文档必须随版本放入 `sprints/sp-NNN-*/docs/`，技术规格放入同 sprint 的 `specs/`。一个冲刺一个完整容器。
@@ -130,7 +130,7 @@ project-root/
 |:--|:--|:--|
 | 冲刺容器 | `sp-{编号}-{名字}` | `sprints/sp-001-核心交易/` |
 | 规格目录 | `spec-{编号}-{名字}` | `sprints/sp-001-核心交易/specs/spec-001-前端收银台/` |
-| 架构决策记录 | `adr-{四位序号}-{名字}.md` | `architecture/adrs/adr-0001-订单系统边界.md` |
+| 架构决策记录 | `adr-{YYYYMMDD}-{名字}.md` | `architecture/adrs/adr-19700101-订单系统边界.md` |
 | 模板目录 | `_template` | `sprints/_template/`、`sprints/_template/specs/_template/` |
 | 编号规则 | 冲刺内递增（001, 002…） | spec 编号在所属冲刺内从 001 起 |
 
@@ -141,31 +141,31 @@ project-root/
 ## 三、五步开发流程 (Core Workflow)
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│  Step 1 │ PM 独作 — 产品设计阶段                        │
-│          │ 产出: docs/ + sprints/*/docs/ + prototypes/  │
-│          │ AI 角色: 协助润色、画 ASCII 图、生成原型模板  │
-├──────────────────────────────────────────────────────────┤
-│  Step 2 │ Dev+AI 独作 — 架构设计与规格编写              │
-│          │ 输入: sprints/*/docs/ 的功能描述              │
-│          │ 产出: architecture/ 当前事实 + 必要 ADR + sprints/*/specs/ 实现切片│
-│          │ Dev 给方向 → AI 写完整 spec 四文件            │
-├──────────────────────────────────────────────────────────┤
-│  Step 3 │ PM + Dev 共同 — 方案评审                      │
-│          │ PM 审: "spec 的方案能满足业务需求吗?"         │
-│          │ TL 审: "方案架构合理、边界清晰吗?"            │
-│          │ → 通过 或 打回 Step 2                        │
-├──────────────────────────────────────────────────────────┤
-│  Step 4 │ AI 按 spec 执行 — 编码                       │
-│          │ 输入: requirements.md + plan.md               │
-│          │ AI 生成代码 → 更新 tasks.md                   │
-│          │ 自检: typecheck + build + curl                │
-├──────────────────────────────────────────────────────────┤
-│  Step 5 │ Dev 收尾 — 验收                              │
-│          │ 修复 AI 遗留的小 bug                          │
-│          │ 集成测试、回归检查                             │
-│          │ QA 跑 check.md → 签收                        │
-└──────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Step 1  │ PM 独作 — 产品设计阶段                                          │
+│         │ 产出: docs/ + sprints/*/docs/ + prototypes/                    │
+│         │ AI 角色: 协助润色、画 Mermaid 流程图、生成原型模板                  │
+├─────────────────────────────────────────────────────────────────────────┤
+│ Step 2  │ Dev+AI 独作 — 架构设计与规格编写                                  │
+│         │ 输入: sprints/*/docs/ 的功能描述                                │
+│         │ 产出: architecture/ 当前架构 + 必要ADR + sprints/*/specs/ 实现切片│
+│         │ Dev 给方向 → AI 写完整spec四文件                                 │
+├─────────────────────────────────────────────────────────────────────────┤
+│ Step 3  │ PM + Dev 共同 — 方案评审                                        │
+│         │ PM 审: "spec 的方案能满足业务需求吗?"                             │
+│         │ Dev/TL 审: "方案架构合理、边界清晰吗?"                            │
+│         │ → 通过 或 打回 Step 2                                           │
+├─────────────────────────────────────────────────────────────────────────┤
+│ Step 4  │ AI 按 spec 执行 — 编码                                          │
+│         │ 输入：已评审的 requirements.md、plan.md                          │
+│         │ AI 生成代码 → 更新 tasks.md                                     │
+│         │ 自检: typecheck + build + curl，按check.md自检并记录结果          │
+├─────────────────────────────────────────────────────────────────────────┤
+│ Step 5  │ Dev 收尾 — 验收                                                │
+│         │ 修复 AI 遗留的小 bug                                            │
+│         │ 集成测试、回归检查                                               │
+│         │ QA 跑 check.md → 签收                                          │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### 3.1 Step 1: PM 独作 — 产品设计
@@ -228,7 +228,7 @@ project-root/
 
 **AI 的职责**（基于 Dev 的方向自动完成）:
 
-- 只有架构不变量变化时新增 `architecture/adrs/adr-NNNN-*.md`，并同步三份当前架构文档
+- 只有架构不变量变化时新增 `architecture/adrs/adr-YYYYMMDD-*.md`，并同步三份当前架构文档
 - 根据当前代码、部署单元、数据流和外部集成识别协作边界；无共享边界时不额外创建公共契约，有共享边界时补齐生产方、消费方、权威定义和兼容策略
 - 写 `sprints/sp-NNN-*/specs/spec-XXX-*/` 四文件（requirements / plan / tasks / check）
 
@@ -280,7 +280,7 @@ project-root/
 | 谁审 | 审什么 | 通过标准 |
 |:----|:------|:--------|
 | PM | spec 的技术方案能否解决 sprint 里的业务需求 | "我看懂了，能解决问题" |
-| TL | 架构是否合理、边界是否清晰、有没有遗漏 | "方案可行，没有重大隐患" |
+| Dev/TL | 架构是否合理、边界是否清晰、有没有遗漏 | "方案可行，没有重大隐患" |
 
 存在共享契约时，生产方与受影响的消费方必须一起确认字段/协议语义、数据所有权、兼容策略和迁移顺序；这是 Step 3 的受影响范围评审，不要求无关团队参与。
 
@@ -297,8 +297,8 @@ project-root/
 ### 3.4 Step 4: AI 按 spec 执行 — 编码
 
 **谁来干**: AI 按 spec 自动编码，Dev 监督
-**输入**: `requirements.md` + `plan.md`
-**输出**: 代码实现
+**输入**: 已评审的 `requirements.md`、`plan.md` 及其必要引用
+**输出**: 代码实现、`tasks.md` 任务状态与 `check.md` 自检记录更新
 
 **AI 执行原则**:
 
@@ -307,7 +307,7 @@ project-root/
 2. 按 plan.md 步骤逐文件实现
 3. 契约或数据模型受影响时，先更新已评审的权威定义，再同步实现、消费方、Mock 和生成物
 4. 每完成一个步骤更新 tasks.md 状态
-5. 全部完成后跑 self-check (typecheck + build + curl)
+5. 运行 check.md 中适用的自检并记录结果
 6. 展示改动 → 等待用户确认 → 提交
 ```
 
@@ -450,15 +450,13 @@ sprints/sp-NNN-冲刺名/
 
 ```bash
 # 从模板创建新 sprint（完整容器：docs/ + specs/）
-cp -r sprints/_template sprints/sp-NNN-冲刺名
+cp -r sprints/_template sprints/sp-NNN-（新）冲刺名
 
-# 或从上一个 sprint 复制（保持一致的文档结构）
-cp -r sprints/sp-NNN-旧冲刺名/* sprints/sp-MMM-新冲刺名/
 ```
 
-### 4.3 apps/ / businesses/ / tools/ — 纯代码实现域（Dev 产出）
+### 4.3 apps/ / businesses/ / tools/ — 实现域（Dev 产出）
 
-**直接放框架项目，结构由框架决定**（不提供 SpecRocket 代码模板，不规定模块内建 `src/`）：
+每个模块子目录直接放一个项目。项目框架沿用框架自己的目录结构。基于镜像的项目在模块内维护配置、镜像引用或镜像构建文件。（不提供 SpecRocket 代码模板，不规定模块内建 `src/`）
 
 ```
 apps/app-web/                # 前端应用（Next.js 脚手架生成，自带 app/ 等结构）
@@ -476,24 +474,27 @@ spring init --dependencies=web,data-jpa businesses/user-service      # 后端（
 cargo new tools/backup-tool                                          # 工具（Rust）
 ```
 
-#### 4.3.1 归类判定：`apps/` / `businesses/` / `tools/`（v4.2.8）
+在 `architecture/runtime.md` 定义项目的配置项和环境变量。开发时，在所属项目内，按框架的配置路径提供 `.example` 样板，例如 `.env.example` 或 `application.yml.example`。试运行或部署到生产环境时，复制为 `.env`、`application.yml` 等框架读取的文件名，再填入对应环境的配置值。
+
+#### 4.3.1 归类判定：`apps/` / `businesses/` / `tools/`（v5.0.0）
 
 > **归类只由「服务对象 + 交付形态」决定，与目录名、仓库名、项目名、组件名字无关。**
 > 名称里出现「工具 / tool / util / helper / script / 脚本」**不构成**进入 `tools/` 的理由；出现「app / client / web」**也不构成**进入 `apps/` 的理由。
+> **「产品」**指对外交付的软件；**「最终用户」**指通过产品界面、入口或制品获得价值的人（含客户员工），不含团队自身的开发 / 运维人员。
 
 **判定顺序（不得跳步）**
 
 | 步骤 | 判据 | 结论 |
 |:--|:--|:--|
-| ① 服务对象 | 能力**只为团队自身**的开发 / 运维 / 实施 / 测试 / 交付服务，产品的最终用户感知不到它的存在 | `tools/` |
-| ② 交付形态（服务产品用户） | 安装在**用户设备**上、带界面、**可独立分发**（安装包 / 签名 / 自动更新 / 应用商店 / 独立版本号） | `apps/` |
-| ③ 交付形态（服务产品用户） | **常驻运行**，对外提供 API / 数据 / 消息能力，被 `apps/` 或其他服务调用 | `businesses/` |
+| ① 服务对象 | 能力**只为团队自身**的开发 / 运维 / 实施 / 测试 / 交付服务，产品最终用户感知不到它 | `tools/` |
+| ② 交付形态（服务产品用户） | 用户直接访问或使用：客户端制品、Web 前端、对外网关 | `apps/` |
+| ③ 交付形态（服务产品用户） | 由程序或`apps/`调用（用户不直接访问）：常驻的 API / 数据 / 消息服务 | `businesses/` |
 | ④ 同时满足 ②③ | 按形态**拆分**为两个目录（客户端进 `apps/`，服务进 `businesses/`），不合并成一个目录 | `apps/` + `businesses/` |
 
 **一句话判据（用于快速裁决）**
 
-> 把这个组件删掉，**产品的最终用户会不会感知到**？
-> 会 → 它**不是** `tools/`；不会，且只有团队自己用 → `tools/`。
+> 把这个组件删掉，**产品的最终用户会不会感知到**？会 → 它**不是** `tools/`；不会，且只有团队自己用 → `tools/`。
+> 外部程序可直接调用业务 API，此类业务服务仍归 `businesses/`，代为路由或接入的对外网关归 `apps/`。
 
 **硬规则**
 
@@ -501,15 +502,17 @@ cargo new tools/backup-tool                                          # 工具（
 2. **有无界面不是判据** —— 内部运维面板只有团队使用 → 仍是 `tools/`；装在客户机器上的无界面 CLI → 仍是 `apps/`。
 3. **必须留证据** —— 归类结论必须能指出具体证据（构建产物、分发配置、依赖清单、调用方），写不出证据的归类视为未完成。
 4. **外部分发即产品** —— 只要产物会交付到客户/终端用户手里（安装包、docker 镜像、可执行文件、上架应用），无论多小，都属产品层，不进 `tools/`。
+5. 只含配置与镜像构建或直接使用外部镜像的项目，同样按 ①②③ 归类。
 
 **证据参考表**
 
 | 证据 | 指向 |
 |:--|:--|
 | `tauri.conf.json` / `src-tauri/` / `electron-builder.{yml,json}` / `forge.config.*` / `package.json` 含 `electron`、`@tauri-apps/*`、`react-native`、`expo` / `*.xcodeproj` / `*.xcworkspace` / `Info.plist` / `Package.swift` / `pubspec.yaml` / `Cargo.toml` 含 `eframe`·`egui`·`iced`·`slint`·`wry`·`tao` / `*.csproj` 含 `UseWPF`·`UseWindowsForms`·`WinExe`·`Avalonia` / Python 依赖含 `PyQt`·`PySide`·`Kivy`·`wxPython` | 可独立分发的客户端 → `apps/` |
-| 对外服务框架（`fastapi` / `django` / `flask` / `spring-boot` / `express` / `nest` / `fastify` / `gin` / gRPC）或 `openapi.*` 契约，并有常驻运行形态 | 后端服务 → `businesses/` |
+| Web 构建产物、网关路由和对外部署入口，且产品用户直接访问 | Web 前端或对外网关归 `apps/` |
+| 对外服务框架（`fastapi` / `django` / `flask` / `spring-boot` / `express` / `nest` / `fastify` / `gin` / gRPC）或 `openapi.*` 契约，并有程序调用与常驻运行证据 | 核实调用方后，支撑产品的后端服务归 `businesses/` |
 | 单文件/少量脚本（`*.sh`、`Makefile`、`*.py` 等）、CI 辅助、数据初始化、交付检查清单、本地批量处理，**无独立分发、无对外接口、无终端用户** | `tools/` |
-| 仅有 `Dockerfile` | **不足以判定**，需结合是否对外提供服务能力 |
+| 仅有 `Dockerfile` 或外部镜像引用 | 按 ①②③ 判定归属；有无自研代码不影响结论 |
 
 **反例库（出现同类情形必须纠错）**
 
@@ -526,15 +529,15 @@ cargo new tools/backup-tool                                          # 工具（
 
 ```text
 architecture/
-├── architecture.md               # 当前项目代码服务、模块、边界与调用关系
+├── architecture.md               # 当前应用、服务、工具、边界与调用关系
 ├── data-model.md                 # 当前实体、关系、数据归属与演进约束
 ├── runtime.md                    # 中间件、外部服务、部署形态、配置、可用性与恢复边界
 └── adrs/
     ├── _template.md              # 单文件 ADR 模板
-    └── adr-0001-订单系统边界.md  # 已生效、不可变的历史决策
+    └── adr-19700101-订单系统边界.md  # 已生效、不可变的历史决策
 ```
 
-`architecture/` 根目录最多三份 Markdown，不添加 README。`architecture.md` 聚焦项目编写的代码服务；`runtime.md` 聚焦为了让项目正常运行所需的其他中间件、外部服务和部署形态。具体部署脚本与手册进入 `assets/`，非功能目标进入 `docs/non-functional-reqs.md`。
+`architecture/` 根目录最多三份 Markdown，不添加 README。`architecture.md` 聚焦本项目的应用、服务、工具及其依赖关系，包含以配置或镜像交付的模块；`runtime.md` 聚焦为了让项目正常运行所需的其他中间件、外部服务和部署形态。部署脚本随所属项目存放，部署手册进入 `assets/manuals/`，非功能目标进入 `docs/non-functional-reqs.md`。
 
 只有系统边界、数据归属、一致性/安全模型、核心技术选择等架构不变量变化时才新增 ADR，并同步受影响的当前架构文档。普通字段、局部接口、Mock 替换和规格阶段差异不自动形成 ADR。
 
@@ -545,14 +548,21 @@ ADR 记录背景、决策、前后差异、影响和生效规格；评审生效�
 **创建新 ADR**:
 
 ```bash
-cp architecture/adrs/_template.md architecture/adrs/adr-0001-决策名.md
+cp architecture/adrs/_template.md "architecture/adrs/adr-$(date +%Y%m%d)-决策名.md"
 ```
 
-### 4.5 assets/ — 工程与运营资产（按资产责任归属）
+### 4.5 assets/ — 运营资产（固定四类）
 
-`assets/` 存放**被系统/业务直接引用的工程资产**（配置模板、对外接口、规范库、说明手册）。契约的业务和技术语义由生产方 Dev 负责，消费方参与评审；Ops 维护配置、发布、部署与使用手册等运营资产，并可承担契约的对外发布。
+属于 `docs/`、`sprints/`、`architecture/` 或实现模块的文件留在对应位置。其余运营资产按下表归位，其中 `archive/` 也接收暂时没有现行引用、需要留存的资料。初始化和迁移会补齐四类目录供项目按需使用。
 
-- 四类按需取用：`configs/`（配置模板）、`interfaces/`（对外接口）、`standards/`（规范库）、`manuals/`（说明文档）
+| 目录 | 用途 | 示例 |
+|:--|:--|:--|
+| `interfaces/` | 对外接口文件 | OpenAPI、API 契约、SDK 接口文档 |
+| `standards/` | 标准与规范 | 编码规范、数据字典、术语表、执行标准 |
+| `manuals/` | 文档存档 | 部署手册、运维手册、运营文档、FAQ、外部参考文档 |
+| `archive/` | 素材存档 | 图文素材、音视频、录屏、二进制产物、有保留价值的历史资料 |
+
+- Ops 维护运营资产并可负责契约发布。契约语义由生产方 Dev 维护，消费方参与评审。
 - 公共契约的版本与历史维护规则见「六、文档与契约维护边界」
 - docs/specs 引用本目录文件用**相对链接**，不复制内容（SSOT）
 
@@ -628,7 +638,7 @@ A spec 想确认依赖方 B 的接口格式，直接在 A 的 `requirements.md` 
 > 内容按以下优先级处理：
 > 1. **转移**：能确定归属的，直接移动并重命名（如 sprint 文档 → 新 sprint 容器）
 > 2. **收敛**：不方便转移的，合并进新位置对应文档（语义合并由 AI 执行）
-> 3. **保留**：不方便收敛的，保留信息不丢失（`.legacy` / `archive/`）
+> 3. **保留**：不方便收敛的，保留信息不丢失（`.legacy` / `assets/archive/`）
 > 4. **删除**：确认无价值且内容已转移后删除
 >
 > **最终保持目录结构完全符合最新规范，零残留。**
@@ -643,10 +653,12 @@ A spec 想确认依赖方 B 的接口格式，直接在 A 的 `requirements.md` 
 | `adrs/adr-*/` 三文件目录（v3.x） | `architecture/adrs/adr-*.legacy/` | 脚本完整保留；AI 提炼单文件 ADR、收敛当前架构，确认无遗漏后删除 `.legacy/` |
 | 旧 spec 缺少“架构落地边界” | 原规格内补齐架构基线、进入/退出状态、实现程度、临时实现与收口责任 | 脚本只报告，AI 依据代码、上下游规格和验收事实补齐；已完成规格不得改写历史交付边界 |
 | 旧 `AGENTS.md` / `CLAUDE.md` 与最新版模板不同 | 先将新旧差异写入临时的 `MIGRATION-REPORT.md`，再按最新版模板整文件替换，不生成 `.legacy` 副本 | 检查报告中被删除的内容：已在其他权威文档存在、已失效或属于旧框架的内容保持删除；仍有效且仅存于旧入口的项目信息归入对应权威位置 |
-| 无法归类的游离文档 | 对应 sprint `docs/` 收敛；仍无法归类 → `archive/` | 收敛 → 保留 → 删 |
-| `visual-design.md` 中混入的业务设计（页面/布局/内容/线框） | `sprints/sp-NNN-*/docs/prototypes/prototypes.md`（无对应冲刺 → 最近冲刺或 `archive/`） | AI 转移，`visual-design.md` 只留审美边界 |
-| `sprints/sprint-000_initial/`（纯模板） | 直接删除 | 删除 |
-| `sprints/sprint-000_initial.legacy/`（含内容） | 内容转移至 `sprints/sp-001-*/docs/` 后删除 | 转移 → 删除 |
+| 无法归类的游离文档 | 冲刺设计归对应 sprint `docs/`，运营或参考文档归 `assets/manuals/`，有保留价值的历史资料以及无法归类的归 `assets/archive/` | 收敛 → 保留 → 删 |
+| `visual-design.md` 中混入的业务设计（页面/布局/内容/线框） | `sprints/sp-NNN-*/docs/prototypes/prototypes.md`（无对应冲刺 → 最近冲刺或 `assets/archive/`） | AI 转移，`visual-design.md` 只留审美边界 |
+| 根目录或非规范位置的实现模块 | 按服务对象和交付形态归入 `apps/`、`businesses/` 或 `tools/` | 脚本报告位置，AI 核对归类并同步引用路径 |
+| 旧 `assets/configs/` 或根目录 `config/` | 按引用关系并入 `apps/`、`businesses/` 或 `tools/` 中的所属项目 | 脚本报告旧目录以及两份指引中的旧路径。AI 核对归属并同步引用，更新 `assets/README.md` 和 `architecture/runtime.md` 的旧规则 |
+| 根目录旧 `archive/`、`ssot-convention*.md` 和旧框架默认 MIT 许可证 | `assets/archive/` | 脚本归档。遇到同名项时保留两份并报告，由 AI 核对后处理。自定义许可证保留原位 |
+| `docs/sprints/sprint-000_initial/`、`docs/sprints/_template/` | 保留待核对；项目专属基线归入对应冲刺 | 核对内容，确认仅含模板或已完成转移后删除 |
 
 > 脚本完成可确定的结构迁移；AI 必须按 `MIGRATION-REPORT.md` 的架构证据矩阵，把每份旧 ADR/架构资料分类为“当前有效、纯历史、混合”，并将当前有效事实映射到三份当前架构的具体章节。根目录规则入口按最新模板整文件替换前，脚本将新旧差异写入迁移报告；AI 核对其中的删除内容，已在其他权威文档存在、已失效或属于旧框架的保持删除，仍有效且仅存于旧入口的项目信息归入对应权威位置。同时逐项审计跨服务、进程、语言、独立部署、外部调用、消息/文件或多消费方边界：没有共享边界时明确标记“不适用”，不创建公共契约；存在共享边界时补齐生产方、消费方、`assets/interfaces/` 中的唯一当前权威定义、兼容策略和负责实现的 spec，缺失或冲突即阻断迁移完成。没有持久化时数据基线标记“不适用”；存在持久化时，以所属服务的 migration/schema 维护可执行字段事实，以 `architecture/data-model.md` 维护语义、归属、生命周期和不变量。契约或模型检查、生成、Mock、可视化工具由用户决定是否建设；选择建设后在 `tools/` 中按正常 spec 推进，不作为 migrate 默认产物。只有这些矩阵与门禁逐项完成、规则入口删除内容已核对并归位、三份文档通过脱离 ADR 的独立阅读门禁、其他 `.legacy` 全部核对、当前架构无模板占位后，才删除报告。
 

@@ -1,5 +1,6 @@
-# ADR-{NNNN}: {决策名称}
+# ADR-{YYYYMMDD}: {决策名称}
 
+> **文件名**: `adr-{YYYYMMDD}-{决策名}.md`
 > **生效边界**: `sprints/sp-{NNN}-{name}/specs/spec-{XXX}-{name}/`
 > **替代决策**: {无，或引用被替代的 ADR}
 > **同步更新**: `architecture/{architecture|data-model|runtime}.md` 的 {章节}

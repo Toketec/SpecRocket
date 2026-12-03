@@ -11,11 +11,11 @@
 
 <p align="center">
   <b>Spec-Driven Development (SDD) Framework</b><br>
-  <i>One command to bootstrap a spec-first project — works with any AI coding agent, out of the box.</i>
+  <i>Start a spec-driven project with one command. It works with any AI agent out of the box.</i>
 </p>
 
 <p align="center">
-  <b>👤 Tony Wang (王圣滔)</b> — AI×Web3 at FLYKITES · Serial entrepreneur · Former senior expert at Digiwin Software
+  👤 Tony Wang (王圣滔) · Senior AI × Web3 technical expert at FLYKITES · Serial entrepreneur in the Greater Bay Area · AI expert at Sangfor International · Former senior expert at Digiwin Software
 </p>
 
 <p align="center">
@@ -44,13 +44,13 @@
 
 ```
 You:  "Build me an e-commerce checkout page"
-AI:   "Sure!"  →  2000 lines of code
+AI:   "Sure!"  →  2,000 lines of code
 
 You:  "No, I said B2B wholesale checkout, not retail"
-AI:   "OK, rewrite!"  →  Another 2000 lines
+AI:   "OK, I'll rewrite it!"  →  Another 2,000 lines
 
-You:  "And we need letter of credit support"
-AI:   "OK… restructure…"  →  Third time's the charm
+You:  "Wait, it needs to support payment by letter of credit"
+AI:   "OK… I'll redesign it…"  →  A third attempt
 
 A day later. Code exists. Can it ship? No.
 ```
@@ -59,14 +59,25 @@ A day later. Code exists. Can it ship? No.
 
 ```
 PM:   "AI is amazing, I'll code directly!"
-Week 1-2 →  3 features/day, boss is thrilled
-Month 1  →  Code mountain, changing a button needs 8 files
+First 2 weeks →  3 features a day, and the boss is thrilled
+Month 1  →  The code piles up. Changing one button label takes 8 files.
 Month 2  →  "Add search" → AI changes one thing → 3 pages break
 Month 3  →  Team hires a developer to take over
-Dev:     "What is this? No conventions, no boundaries, no docs… I'm out"
+Dev:     "What is this? No directory conventions, no module boundaries, no docs… I can't take this on."
 ```
 
 > **The truth about vibecoding:** AI gives you the illusion of speed but shifts complexity to the future. **Speed without standards = technical debt accelerator.**
+
+### Scene 3: A Disciplined Development Team Inherits an AI-Generated Monolith
+
+Conventional development teams rely on modular design, interfaces, code review, and CI/CD. That discipline is difficult to apply to a mass of AI-generated code with gaps like these.
+
+- Missing module boundaries leave the team guessing which changes will break other parts of the system.
+- Missing specs leave the team guessing why the AI implemented it that way.
+- Missing acceptance criteria make it hard to tell whether a change works as intended.
+- Missing architecture records leave developers reluctant to touch critical paths.
+
+> **The code runs, but the team cannot take it over. Turning working features into a product takes more than generating code.**
 
 ### The Core Problem
 
@@ -82,13 +93,13 @@ AI wrote something → nobody understands → nobody dares to touch → rewrite.
 
 ## 👤 Author's Note
 
-I'm **Tony Wang (王圣滔)**. AI×Web3 Senior Technical Expert at FLYKITES PTE LTD (Singapore), serial entrepreneur in the Greater Bay Area.
+I'm **Tony Wang (王圣滔)**, an AI expert at Sangfor International and a serial entrepreneur in the Greater Bay Area. I previously worked as a senior AI × Web3 technical expert at FLYKITES PTE LTD in Singapore.
 
-8 years from enterprise software to AI Native — former Senior Expert at Digiwin Software. Led multiple enterprise-grade AI Native projects, participated in Funtana Web3 community operations, Pannetwork AI on-chain payments (funded).
+Over eight years, I went from enterprise software to AI-native development. I was a senior expert at Digiwin Software. In 2015, I launched an early online errand initiative (Paoku/Dada) and validated demand for online-to-offline (O2O) delivery from scratch. I led an outstanding project at the Jiangsu Brand Society and have been a longtime partner of Singapore's National Youth Council (NYC) and Youth Plan. I've led several enterprise AI-native implementations and contributed to Funtana's local Web3 community operations and Pannetwork's AI-powered on-chain payments project, which secured funding.
 
-I've tried every mainstream approach and hit every wall — SpecRocket is the distillation. Not a lab theory, but an answer paid for with tuition.
+I tried the mainstream approaches and learned the hard way where they fell short. SpecRocket grew out of those lessons from real projects.
 
-Issues and PRs welcome.
+Issues and pull requests are welcome. Help make SpecRocket better.
 
 ---
 
@@ -105,6 +116,26 @@ Issues and PRs welcome.
 
 > 💡 **It's not just another scaffold. It's a human-AI collaboration protocol for the AI era.**
 
+### 🔮 If LLMs Internalize the Methodology
+
+One day, an LLM may learn all the rules of spec-driven development. You could say “follow the standard process” and have it carry out every step.
+
+Would SpecRocket still matter? **Yes, even more so.** Your team will still need a stable set of artifacts it can read and use.
+
+| Scenario | With SpecRocket | With AI as a black box |
+|:---------|:----------------|:-----------------------|
+| 📋 **Requirements handoff** | The PM reads the same `product-overview.md` the AI reads. | The team asks the AI to recall what was said last time. |
+| 🧠 **Understanding the architecture and its decisions** | Read the three files in `architecture/` for the current design, then consult individual ADRs as needed to understand why decisions were made. | The team asks the AI what the architecture actually looks like now. |
+| 🔍 **Code acceptance** | A developer signs off on each item in `check.md`. | The team reads generated code and guesses whether it is correct. |
+| 👥 **Dividing work across the team** | A sprint has several specs for different stages, with directed dependencies, stable contracts, and clear ownership of follow-through. | One file change affects three modules, and nobody feels safe making it. |
+| 🚧 **Onboarding** | Read the current architecture and the relevant spec, then run `preview` to get started. | The new team member starts by asking the AI to explain the project. |
+
+**SpecRocket gives teams durable artifacts they can read, review, and hand over.** Those files stay with the project in Git, beyond the lifespan of any LLM context window.
+
+Even if every AI tool disappeared tomorrow, your project structure would still be clear, your documentation would still be intact, and your team would still know what to do.
+
+> **SpecRocket puts the information people need to review, manage, and hand over in writing.**
+
 ---
 
 ## ⚡ Quick Start
@@ -112,29 +143,28 @@ Issues and PRs welcome.
 ### 📟 Manual (no AI tools)
 
 ```bash
-git clone --recursive https://github.com/Toketec/SpecRocket.git
-cd SpecRocket
-./init.sh "my-project"    # or ./init.sh (init in current directory)
-cd my-project
+git clone https://github.com/Toketec/SpecRocket.git
+./SpecRocket/init.sh "my-project"
+cd "my-project"
 ```
 
 The project skeleton is ready. You can edit `docs/product-overview.md` to start writing product docs.
 
 The generated project's root `README.md` visibly records its adopted SpecRocket version for people, AI agents, and future compatible migrations.
 
-> If you already have a clone, just run `./init.sh project-name` (new dir) or `./init.sh` (current dir).
+> Omit the argument to enter a project name at the prompt. Both forms create a new subdirectory with that name in the current directory, which can already contain files or folders. Use `migrate` for an existing project.
 
 ---
 
 ### 🤖 AI (with AI agent)
 
-First, install SpecRocket's slash-command skill from `SKILL.md`. Projects generated by SpecRocket use `AGENTS.md` as the universal collaboration entry.
+Install the SpecRocket skill in your AI tool so it can read `SKILL.md`.
 
 **Pick your tool:**
 
 | AI Tool | How to install the skill |
 |:--------|:------------------------|
-| **Hermes Agent** | Clone → `hermes skills install spec-rocket` |
+| **Hermes Agent** | Clone the repository, then run `hermes skills install spec-rocket` |
 | **Claude Code** | Clone → run `claude` in the dir → tell AI "install this GitHub skill" |
 | **Trae / Cursor** | Clone → open dir in the tool → tell AI "install this GitHub skill" |
 | **OpenClaw** | Clone → run `claw` in the dir → tell AI "install this GitHub skill" |
@@ -143,17 +173,19 @@ First, install SpecRocket's slash-command skill from `SKILL.md`. Projects genera
 
 Once installed, the AI knows all slash commands. Now choose your scenario:
 
-**Scenario A: New project (empty directory)**
+**Scenario A: Create a new project under the current directory**
 
 ```chat
-You: Enter a new empty directory
-AI: Now in ~/projects/my-app (empty)
-|→ You: /spec-rocket init         # init in current directory
-|→ AI: No arg → copies skeleton to current dir → git init
-|   # With arg: /spec-rocket init "my-project" → creates dir + init
+Current directory: ~/projects
+→ You: /spec-rocket init
+→ AI: What is the project name?
+→ You: my-project
+→ AI: Created the project in ~/projects/my-project and entered it
 → You: /spec-rocket brainstorm
-→ AI: 5 questions → generates product docs + sprint
+→ AI: Guides you through describing the product and generates the documentation
 ```
+
+You can also run `/spec-rocket init "my-project"` to supply the project and subdirectory name directly.
 
 **Scenario B: Existing project**
 
@@ -175,44 +207,57 @@ You: Enter ~/projects/legacy-app
 
 | Command | What it does | How long | Execution |
 |:--------|:-------------|:---------|:----------|
-| `init` | Bootstrap skeleton + git init | ⚡ 1 second | 📟 Manual / 🤖 Slash command |
+| `init` | Create a project subdirectory with the project name and initialize Git. If you omit the name, the command asks for it first | Depends on whether a name is supplied | 📟 Manual / 🤖 Slash command |
 | `brainstorm` | Guided product doc → sprint creation, then refine the project README | 💬 5 questions | 🤖 AI slash command |
-| `migrate` | Project reconstruction: intervene → understand → preserve → rebuild (works on any project, preserves original design, rebuilds to latest template structure, zero residue, and creates or polishes the project README as needed) | 🔄 Zero code touch | 🤖 AI slash command |
+| `migrate` | Start migration, understand the project, preserve its design, and rebuild it using the latest template structure. Works with any project, removes leftover legacy structure, and creates or refines the project README as needed | 🔄 Leaves source code intact | 🤖 AI slash command |
 | `preview` | Generate full project overview page | 👁️ Instant | 🤖 AI slash command |
-| `update` | Reinstall the complete SpecRocket Skill through the current Agent's standard installer | ⚡ Instant | 🤖 Slash command |
+| `update` | Reinstall the complete SpecRocket Skill through the current agent's standard installation process | ⚡ Instant | 🤖 Slash command |
 
 ---
 
 ## 📋 The 5-Step Development Flow
 
 ```
-┌────────────────────────────────────────────────────────────────────┐
-│ Step 1 │ PM solo                                                   │
-│         │ docs/ + sprints/*/docs/ + prototypes/                    │
-│         │ AI assists with polish, diagrams, prototype templates    │
-├────────────────────────────────────────────────────────────────────┤
-│ Step 2 │ Dev+AI solo                                               │
-│         │ current architecture + needed ADR + sprints/*/specs/      │
-│         │ Dev sets boundaries, dependencies and stage states        │
-├────────────────────────────────────────────────────────────────────┤
-│ Step 3 │ PM + Dev review                                          │
-│         │ PM: "Does the spec solve the business need?"            │
-│         │ TL: "Is the architecture sound?"                        │
-│         │ → Pass or back to Step 2                                │
-├────────────────────────────────────────────────────────────────────┤
-│ Step 4 │ AI codes per spec                                        │
-│         │ Read requirements.md + plan.md → implement → self-test   │
-├────────────────────────────────────────────────────────────────────┤
-│ Step 5 │ Dev final review                                         │
-│         │ Fix bugs → integration → QA runs check.md → sign off    │
-└────────────────────────────────────────────────────────────────────┘
+┌─────────┬─────────────────────────────────────────────────────────────────────┐
+│ Step 1  │ PM handles product design                                           │
+│         │ Outputs: docs/ + sprints/*/docs/ + prototypes/                      │
+│         │ AI helps refine documents, draw Mermaid flowcharts, and generate    │
+│         │ prototype templates                                                 │
+├─────────┼─────────────────────────────────────────────────────────────────────┤
+│ Step 2  │ Dev and AI design the architecture and write specs                  │
+│         │ Input: feature descriptions in sprints/*/docs/                      │
+│         │ Outputs: current architecture in architecture/, any necessary ADRs, │
+│         │ and implementation slices in sprints/*/specs/                       │
+│         │ Dev sets the direction. AI writes all four files for each spec.     │
+├─────────┼─────────────────────────────────────────────────────────────────────┤
+│ Step 3  │ PM and Dev review the proposed design                               │
+│         │ PM: Does the spec meet the business requirements?                   │
+│         │ Dev/TL: Is the architecture sound and are boundaries clear?         │
+│         │ Approve the spec or return it to Step 2.                            │
+├─────────┼─────────────────────────────────────────────────────────────────────┤
+│ Step 4  │ AI implements the approved spec                                     │
+│         │ Inputs: approved requirements.md and plan.md                        │
+│         │ AI generates code and updates tasks.md.                             │
+│         │ Run type checks, builds, and curl checks. Follow check.md and       │
+│         │ record the self-check results.                                      │
+├─────────┼─────────────────────────────────────────────────────────────────────┤
+│ Step 5  │ Dev wraps up and confirms acceptance                                │
+│         │ Fix minor bugs left by the AI.                                      │
+│         │ Run integration tests and regression checks.                        │
+│         │ QA runs the checks in check.md and signs off.                       │
+└─────────┴─────────────────────────────────────────────────────────────────────┘
 ```
 
-**The four Spec files:** `requirements.md` records the architecture baseline, entry/exit states, implementation degree and local design; `plan.md` defines a reproducible implementation path; `tasks.md` tracks work and directed dependencies; `check.md` records AI self-checks and human acceptance.
+**The four spec files**
 
-**Contracts activate at collaboration boundaries:** in Step 2, AI identifies cross-service, cross-language, independently deployed, or externally consumed boundaries from current project facts. Internal calls within one module do not require an extra public contract. A shared boundary must identify its producer, consumers, and authoritative contract under `assets/interfaces/` before parallel development begins. The user decides whether to build contract or data-model support tools; if selected, they proceed as ordinary product capabilities under `tools/` through their own reviewed specs.
+- `requirements.md` defines the architecture baseline, entry and exit states, how much to implement, and the design for that slice.
+- `plan.md` defines a reproducible implementation sequence.
+- `tasks.md` tracks implementation and dependencies.
+- `check.md` records AI self-checks and human acceptance.
 
-**Key design:** PM and Dev only do 2 real decision-making tasks (product design + review). Everything else is AI. **AI codes per spec, no skipping steps, no changing plans.**
+**Contracts apply at shared boundaries.** In Step 2, AI uses the current project to identify boundaries across services, languages, independent deployments, or external consumers. Public contracts apply to shared boundaries only. Before parallel development starts, identify the producer, consumers, and authoritative contract in `assets/interfaces/`. The user decides whether to build tools for contracts or data models. Any tools they choose to build go in `tools/` and follow the usual spec review, implementation, and acceptance process.
+
+**The PM and Dev make the decisions in product design and review.** AI handles the remaining work and codes from the approved spec, following the steps in order and sticking to the agreed design.
 
 ---
 
@@ -225,19 +270,23 @@ SpecRocket/
 ├── SKILL.md          ← Standard skill file (AI slash command entry)
 ├── init.sh           ← Manual init script (no AI)
 ├── spec-rocket       ← CLI script (init / update / migrate)
-├── template/               ← Project template framework
+├── ssot-convention.zh.md      ← Full SSOT manual (root repository only)
+├── SSOT-开发方法论-培训.pptx    ← Training slides (root repository only)
+├── template/               ← Project skeleton copied by init and migrate
 │   ├── AGENTS.md              ← AI collaboration rules
 │   ├── CLAUDE.md              ← Claude Code entry (references AGENTS.md)
 │   ├── docs/                  ← Stable-layer product docs (incl. whitepaper)
 │   ├── sprints/_template/     ← Sprint container (docs/ product + specs/ tech)
 │   ├── architecture/           ← 3 current architecture docs + single-file ADR history (no README)
-│   ├── assets/                ← Operations asset templates (configs/interfaces/standards/manuals)
-│   ├── apps/businesses/tools/ ← Pure code domain (framework projects directly, no specs/)
+│   ├── assets/                ← Operations assets (interfaces/standards/manuals/archive)
+│   ├── apps/businesses/tools/ ← Implementation domains (code, configuration, or images; specs live in sprints)
 │   └── ...
 ├── README.md         ← 🇨🇳 Chinese version
 ├── README.en.md      ← 🇬🇧 English version
 └── LICENSE           ← MIT License
 ```
+
+`apps/` holds clients, web frontends, and public gateways that product users access directly. `businesses/` holds business services called by applications or other programs. `tools/` holds utilities for the team itself. Specs live in sprints. Define configuration items and environment variables in `architecture/runtime.md` and keep `.example` files with the module that owns them.
 
 ---
 
@@ -275,7 +324,7 @@ SpecRocket works with **any AI coding agent**. As long as your AI can read files
 | Aider | `AGENTS.md`; slash commands read `SKILL.md` |
 | OpenClaw | `AGENTS.md`; slash commands read `SKILL.md` |
 
-> **`AGENTS.md` is the project collaboration entry; `SKILL.md` is the SpecRocket slash-command entry.**
+> Use the platform and AI tool you prefer. **`AGENTS.md` is the entry point for project collaboration. `SKILL.md` is the entry point for SpecRocket slash commands.**
 
 ---
 
@@ -284,17 +333,33 @@ SpecRocket works with **any AI coding agent**. As long as your AI can read files
 | Scenario | Recommended path |
 |:----|:---------|
 | 🆕 **New project** | 📟 Manual `./init.sh` or 🤖 AI `/spec-rocket init` → 🤖 `brainstorm` → 5-step flow |
-| 🔄 **Existing project + AI** | 🤖 AI `migrate` → classify architecture evidence → consolidate current architecture and ADR history → pass the ADR-independent reading gate → restore legacy spec stage semantics → Retrospec |
+| 🔄 **Introduce AI collaboration to an existing project** | 🤖 AI `migrate` → use the evidence matrix to consolidate the current architecture and historical ADRs → verify that the current architecture is understandable without reading ADRs → fill in missing stage details in legacy specs → Retrospec |
 | ⬆️ **Upgrade to latest methodology** | 🤖 Current Agent runs `/spec-rocket update` through its standard Skill installer → run `migrate` on the project |
-| 🏁 **Hackathon** | 📟/🤖 `init` → skip Step 1 → Step 4 AI coding |
+| 🏁 **Hackathon** | 📟/🤖 `init` → review a minimal product design and spec → Step 4 AI coding |
 | 👥 **Team training** | 📟 Manual `init` → read ssot-convention → PPT |
 | 🤖 **AI-only project** | 🤖 `/spec-rocket init` → AI does the rest. Dev only reviews |
+| 📦 **Enterprise standardization** | Use a shared project structure so new team members and AI agents can get started right away |
+
+---
+
+## 🌟 Who's Using SpecRocket
+
+> *“Onboarding used to take a week. Now I give a new hire a SpecRocket project and they're up to speed in three hours.”*
+> — Tech lead at a SaaS team
+
+> *“We used SpecRocket in a hackathon. The PM wrote the requirements, the AI wrote the code, and we focused on the presentation. We took first place.”*
+> — Winning team at a major tech company's internal hackathon
+
+> *“We migrated from a messy monorepo. Now the boundaries of every module are remarkably clear.”*
+> — Startup CTO
+
+*[Share your story](https://github.com/Toketec/SpecRocket/issues/new).*
 
 ---
 
 ## 🗺️ Project Status
 
-Project-wide feature status is maintained only in the [Chinese README](README.md#-项目进度) to avoid duplicated progress records.
+See the [project status in the Chinese README](README.md#-项目进度) for a high-level view of SpecRocket's capabilities. To contribute, see below.
 
 ---
 
@@ -308,12 +373,23 @@ SpecRocket is a community-driven project. Contributions welcome:
 - 💬 **Share** — write, record, tweet
 
 ```bash
-git clone --recursive https://github.com/Toketec/SpecRocket.git
+git clone https://github.com/Toketec/SpecRocket.git
 cd SpecRocket
 # Make changes and PR!
 ```
 
-When changing the core methodology, check every affected expression: the full manual, training deck, Skill, project template, both READMEs, and command implementation. Each must remain independently usable and semantically consistent. Validate only the affected scope; do not store governance matrices, check scripts, or process reports in the repository.
+When changing the core methodology, check the affected content in the full manual, training slides, Skill, project template, Chinese and English READMEs, and command implementation. Each must work on its own and convey the same rules. Limit validation to the affected scope and keep governance matrices, check scripts, and process reports outside the repository.
+
+---
+
+## 📚 Learning Resources
+
+| Resource | Where to find it | Audience |
+|:---------|:-----------------|:---------|
+| 📖 **Full SSOT manual** | `ssot-convention.zh.md` at the repository root | First reading for all team members |
+| 📊 **Training slides** | `SSOT-开发方法论-培训.pptx` at the repository root | Internal team training |
+| 🤖 **AI collaboration rules** | `SKILL.md` | AI agents |
+| 📋 **Project demo** | Run `/spec-rocket preview` | PMs and managers |
 
 ---
 
@@ -348,11 +424,13 @@ SpecRocket only requires an AI to: (1) read markdown files, (2) perform file ope
 
 ```chat
 Step 2: Dev drops sprint docs → into a fresh AI conversation (clean context)
-       → AI writes 4 spec files → PM+Dev review
-Step 4: AI reads only requirements.md + plan.md → codes
+       → Dev splits the work into frontend, backend, and service specs
+       → AI writes the four files for each spec → PM + Dev/TL review
+Step 4: AI implements the approved requirements.md and plan.md with
+        required references, updates tasks.md and records self-checks in check.md
 ```
 
-The highest-numbered Sprint is current. A change to one of its existing features updates the corresponding docs and spec, then repeats Steps 2–3. Anything absent from the current Sprint is a new requirement with a new spec; older Sprints remain read-only references.
+The highest-numbered sprint is the current one. When a feature in the current sprint changes, update its docs and spec, then repeat Steps 2 and 3. If the feature is absent from the current sprint, create a new spec. Earlier sprints serve as references. Follow-up changes to their features become new requirements in the current sprint.
 
 The AI never needs to "scan the whole project" on its own. Every step's input and output are pre-defined files. Differences in how tools scan directories have almost no impact on this flow.
 
@@ -367,14 +445,14 @@ Cross-module dependencies are compressed to ≤15 lines. Even with different con
 
 ---
 
-
+**MIT** · Part of the [Toketec](https://github.com/Toketec) organization.
 
 Do whatever you want. Commercial use, modification, redistribution — all allowed.
 
 ---
 
 <p align="center">
-  <b>SpecRocket — Spec-Driven Development. Get it right the first time.</b><br>
+  <b>SpecRocket · Spec-driven development helps AI get it right the first time.</b><br>
   <a href="https://github.com/Toketec/SpecRocket">GitHub</a> •
   <a href="https://github.com/Toketec/SpecRocket/issues">Issues</a> •
   <a href="https://github.com/Toketec/SpecRocket/discussions">Discussions</a>

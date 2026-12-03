@@ -6,7 +6,7 @@
 > **新建规格**: `cp -r specs/_template specs/spec-{XXX}-{规格名}`（编号在冲刺内递增 001, 002…）
 > **覆盖范围**: 前端 `apps/{app-name}/` · 后端 `businesses/{service-name}/` · 工具 `tools/{tool-name}/`（按需填写，可多选）
 > **基于冲刺**: `sprints/sp-{NNN}-{冲刺名}/docs/SPRINT-features.md` 中的功能 F{X}
-> **当前架构基线**: `architecture/architecture.md` + {按需引用 `architecture/data-model.md` / `architecture/runtime.md` / `architecture/adrs/adr-NNNN-*.md`}
+> **当前架构基线**: `architecture/architecture.md` + {按需引用 `architecture/data-model.md` / `architecture/runtime.md` / `architecture/adrs/adr-YYYYMMDD-*.md`}
 > **依赖规格**: {无，或 `spec-00X-xxx`}
 > **本文档职责**: 定义本次实现切片如何落地已评审架构，不重复定义系统架构。
 
@@ -38,7 +38,7 @@
 
 | 临时边界 | 本规格的实现 | 正式契约 | 收口规格 | 收口后验证 |
 |:---------|:---------------|:---------|:---------|:-----------|
-| {Mock / Adapter / 空实现 / Feature Flag} | {当前行为} | {引用 `assets/interfaces/` 或 Context Contract} | `spec-00X-xxx` | {如何证明已替换} |
+| {Mock / Adapter / 空实现 / Feature Flag} | {当前行为} | {共享边界引用 `assets/interfaces/` 中的权威契约。规格内依赖引用对应的 Context Contract} | `spec-00X-xxx` | {如何证明已替换} |
 
 > 没有明确收口规格的 Mock、TODO 或空实现不得进入 Step 4。无临时边界时明确写“无”。
 
@@ -57,6 +57,8 @@ businesses/auth-service (服务层)
 
 ### 接口/API 落地
 
+共享接口引用 `assets/interfaces/` 中的权威定义，本节记录本规格的落地范围。模块内部接口可按下例描述。
+
 ```text
 {method} /api/{path}
   请求: {结构}
@@ -74,7 +76,7 @@ businesses/auth-service (服务层)
 
 - `spec-00X-xxx`: {有向依赖与进入条件}
 - `architecture/{file}.md`: {本规格落地的架构章节}
-- `architecture/adrs/adr-NNNN-*.md`: {如本规格开始落地新架构决策，引用对应 ADR}
+- `architecture/adrs/adr-YYYYMMDD-*.md`: {如本规格开始落地新架构决策，引用对应 ADR}
 
 ## Context from Dependencies
 

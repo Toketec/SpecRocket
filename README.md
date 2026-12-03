@@ -145,15 +145,14 @@ AI 写了什么 → 没人懂 → 没人敢改 → 重写。
 ### 📟 手动使用（没有 AI 工具）
 
 ```bash
-git clone --recursive https://github.com/Toketec/SpecRocket.git
-cd SpecRocket
-./init.sh "我的项目"   # 或 ./init.sh（在当前目录初始化）
-cd 我的项目
+git clone https://github.com/Toketec/SpecRocket.git
+./SpecRocket/init.sh "我的项目"
+cd "我的项目"
 ```
 
 完成后项目骨架已就位，根目录 `README.md` 会直接显示项目采用的 SpecRocket 框架版本，供人和 AI 查看及后续兼容迁移使用；然后可手动编辑 `docs/product-overview.md` 开始写产品文档。
 
-> 如果已有克隆，直接 `./init.sh 项目名`（新建目录）或 `./init.sh`（当前目录）即可。
+> 省略项目名时，脚本会先询问。两种方式都在当前目录下创建同名项目，父目录可以已有内容。已有项目使用 `migrate`。
 
 ---
 
@@ -174,17 +173,19 @@ cd 我的项目
 
 装好后，AI 就知道全部斜杠命令了。接下来看你要做什么：
 
-**场景 A：新项目（空目录）**
+**场景 A：在当前目录下创建新项目**
 
 ```chat
-你：帮我进入一个新项目目录
-AI：已进入 ~/projects/my-app（空目录）
-|→ 你：/spec-rocket init          # 在当前目录初始化
-|→ AI：无参 → 在当前目录复制骨架 → git init
-|   # 有参：/spec-rocket init "我的项目" → 新建目录并初始化
+当前目录：~/projects
+→ 你：/spec-rocket init
+→ AI：项目名称是什么？
+→ 你：我的项目
+→ AI：已在 ~/projects/我的项目 创建项目并进入
 → 你：/spec-rocket brainstorm
 → AI：一步步引导你描述产品，自动生成文档
 ```
+
+也可以直接运行 `/spec-rocket init "我的项目"`，用参数作为项目名和子目录名。
 
 **场景 B：已有老项目**
 
@@ -206,7 +207,7 @@ AI：已进入 ~/projects/my-app（空目录）
 
 | 命令 | 效果 | 多久 | 执行方式 |
 |:----|:-----|:-----|:---------|
-| `init` | 建空壳 + git init | ⚡ 1 秒 | 📟 手动 / 🤖 斜杠命令 |
+| `init` | 在当前目录下创建同名项目并初始化 Git，省略参数时先询问项目名 | 取决于是否需要输入项目名 | 📟 手动 / 🤖 斜杠命令 |
 | `brainstorm` | 引导式填写产品文档 → 创建 sprint，并在完成后完善项目 README | 💬 5 问 | 🤖 AI 斜杠命令 |
 | `migrate` | 项目重构：介入 → 理解 → 保持 → 重构（不区分是否 SpecRocket 项目，保持原有设计不变，重构到最新模板结构，零残留，并按需新建或美化项目 README） | 🔄 不碰代码 | 🤖 AI 斜杠命令 |
 | `preview` | 生成项目全貌预览页 | 👁️ 即时 | 🤖 AI 斜杠命令 |
@@ -217,25 +218,31 @@ AI：已进入 ~/projects/my-app（空目录）
 ## 📋 五步开发流程
 
 ```
-┌────────────────────────────────────────────────────────────────────┐
-│ Step 1 │ PM 独作                                                    │
-│         │ docs/ + sprints/*/docs/ + prototypes/                     │
-│         │ AI 协助润色、画图、生成原型模板                            │
-├────────────────────────────────────────────────────────────────────┤
-│ Step 2 │ Dev+AI 独作                                                │
-│         │ architecture/ 当前事实 + 必要 ADR + sprints/*/specs/       │
-│         │ Dev 定边界/依赖/阶段状态 → AI 写完整四文件                  │
-├────────────────────────────────────────────────────────────────────┤
-│ Step 3 │ PM + Dev 共同                                              │
-│         │ PM 审: "方案能满足业务?"  TL 审: "架构合理?"               │
-│         │ → 通过 或 打回 Step 2                                    │
-├────────────────────────────────────────────────────────────────────┤
-│ Step 4 │ AI 按 spec 编码                                            │
-│         │ 读 requirements.md + plan.md → 实现 → 自检                 │
-├────────────────────────────────────────────────────────────────────┤
-│ Step 5 │ Dev 收尾验收                                               │
-│         │ 修小bug → 集成 → QA 跑 check.md → 签收                    │
-└────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Step 1  │ PM 独作 — 产品设计阶段                                          │
+│         │ 产出: docs/ + sprints/*/docs/ + prototypes/                    │
+│         │ AI 角色: 协助润色、画 Mermaid 流程图、生成原型模板                  │
+├─────────────────────────────────────────────────────────────────────────┤
+│ Step 2  │ Dev+AI 独作 — 架构设计与规格编写                                  │
+│         │ 输入: sprints/*/docs/ 的功能描述                                │
+│         │ 产出: architecture/ 当前架构 + 必要ADR + sprints/*/specs/ 实现切片│
+│         │ Dev 给方向 → AI 写完整spec四文件                                 │
+├─────────────────────────────────────────────────────────────────────────┤
+│ Step 3  │ PM + Dev 共同 — 方案评审                                        │
+│         │ PM 审: "spec 的方案能满足业务需求吗?"                             │
+│         │ Dev/TL 审: "方案架构合理、边界清晰吗?"                            │
+│         │ → 通过 或 打回 Step 2                                           │
+├─────────────────────────────────────────────────────────────────────────┤
+│ Step 4  │ AI 按 spec 执行 — 编码                                          │
+│         │ 输入：已评审的 requirements.md、plan.md                          │
+│         │ AI 生成代码 → 更新 tasks.md                                     │
+│         │ 自检: typecheck + build + curl，按check.md自检并记录结果          │
+├─────────────────────────────────────────────────────────────────────────┤
+│ Step 5  │ Dev 收尾 — 验收                                                │
+│         │ 修复 AI 遗留的小 bug                                            │
+│         │ 集成测试、回归检查                                               │
+│         │ QA 跑 check.md → 签收                                          │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
 **Spec 四文件：** `requirements.md` 定义架构基线、进入/退出状态、实现程度与局部方案，`plan.md` 定义可复原的实现顺序，`tasks.md` 跟踪实施与依赖，`check.md` 承载 AI 自检与人工验收。
@@ -263,13 +270,15 @@ SpecRocket/
 │   ├── docs/                  ← 稳定层产品文档模板（含 whitepaper）
 │   ├── sprints/_template/     ← 迭代容器模板（docs/ 产品设计 + specs/ 技术规格）
 │   ├── architecture/           ← 当前架构 3 文件 + adrs/ 单文件决策历史（无 README）
-│   ├── assets/                ← 运营资产模板（configs/interfaces/standards/manuals）
-│   ├── apps/businesses/tools/ ← 纯代码域模板（直接放框架项目，无 specs/）
+│   ├── assets/                ← 运营资产模板（interfaces/standards/manuals/archive）
+│   ├── apps/businesses/tools/ ← 实现域模板（可用代码、配置或镜像，规格在冲刺内）
 │   └── ...
 ├── README.md         ← 🇨🇳 中文版
 ├── README.en.md      ← 🇬🇧 English version
 └── LICENSE           ← MIT License
 ```
+
+`apps/` 放产品用户直接使用的客户端、Web 前端和对外网关，`businesses/` 放由应用或其他程序调用的业务服务，`tools/` 放团队自用工具。规格放在冲刺内。配置项和环境变量在 `architecture/runtime.md` 中定义，`.example` 样板随所属模块存放。
 
 ---
 
@@ -318,7 +327,7 @@ SpecRocket 设计为 **任何 AI 编码代理均可驱动**。只要你的 AI �
 | 🆕 **新项目启动** | 📟 手动 `./init.sh` 或 🤖 AI `/spec-rocket init` → 🤖 AI `brainstorm` → 五步流程 |
 | 🔄 **现有项目引入 AI 协作** | 🤖 AI `migrate` → 用证据矩阵收敛当前架构/历史 ADR → 通过脱离 ADR 的独立阅读门禁 → 补齐旧规格阶段语义 → Retrospec |
 | ⬆️ **升级到最新方法论** | 🤖 当前 Agent 通过标准 Skill 安装方式执行 `/spec-rocket update` → 对项目执行 `migrate` 升级结构 |
-| 🏁 **Hackathon 快速验证** | 📟/🤖 `init` → 跳过 Step 1 → 直接 Step 4 AI 编码 |
+| 🏁 **Hackathon 快速验证** | 📟/🤖 `init` → 用最小业务设计和规格完成评审 → Step 4 AI 编码 |
 | 👥 **团队培训** | 📟 手动 `init` 看骨架 → 读 ssot-convention → PPT |
 | 🤖 **AI-only 项目** | 🤖 `/spec-rocket init` → AI 完成其余步骤。Dev 只做评审 |
 | 📦 **企业标准化** | 统一项目结构，新人/新 AI 即开即用 |
@@ -366,7 +375,7 @@ SpecRocket 是一个社区驱动的项目。欢迎各种形式的贡献：
 - 💬 **分享** — 写文章、录视频、发推
 
 ```bash
-git clone --recursive https://github.com/Toketec/SpecRocket.git
+git clone https://github.com/Toketec/SpecRocket.git
 cd SpecRocket
 # 改完提 PR！
 ```
@@ -417,8 +426,8 @@ SpecRocket 只要求 AI 能做三件事：（1）读 markdown 文件；（2）�
 
 ```chat
 Step 2: Dev 把 sprint 文档 → 拖到新的 AI 对话（干净上下文）
-       → Dev 拆多个 spec（前端/后端/服务分列）→ AI 写 specs 四文件 → PM+Dev 评审
-Step 4: AI 只读 requirements.md + plan.md → 编码
+       → Dev 拆多个 spec（前端/后端/服务分列）→ AI 写 specs 四文件 → PM+Dev/TL 评审
+Step 4: AI 按已评审的 requirements.md、plan.md 和必要引用编码 → 更新 tasks.md，并在 check.md 记录自检结果
 ```
 
 编号最大的 Sprint 是当前 Sprint：修改其中已有功能点时更新对应 docs/spec 并重走 Step 2/3；当前 Sprint 没有对应功能点时新建 spec。历史 Sprint 只作参考，对历史功能的后续调整也作为当前 Sprint 的新需求。
