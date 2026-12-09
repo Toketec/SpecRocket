@@ -5,7 +5,7 @@
 > **规格路径**: `sprints/sp-{NNN}-{冲刺名}/specs/spec-{XXX}-{规格名}/`
 > **新建规格**: `cp -r specs/_template specs/spec-{XXX}-{规格名}`（编号在冲刺内递增 001, 002…）
 > **覆盖范围**: 前端 `apps/{app-name}/` · 后端 `businesses/{service-name}/` · 工具 `tools/{tool-name}/`（按需填写，可多选）
-> **基于冲刺**: `sprints/sp-{NNN}-{冲刺名}/docs/SPRINT-features.md` 中的功能 F{X}
+> **基于冲刺**: `sprints/sp-{NNN}-{冲刺名}/docs/SPRINT-features.md` 中的功能 F-{功能编号}
 > **当前架构基线**: `architecture/architecture.md` + {按需引用 `architecture/data-model.md` / `architecture/runtime.md` / `architecture/adrs/adr-YYYYMMDD-*.md`}
 > **依赖规格**: {无，或 `spec-00X-xxx`}
 > **本文档职责**: 定义本次实现切片如何落地已评审架构，不重复定义系统架构。
@@ -18,7 +18,7 @@
 
 | 冲刺来源 | 功能 ID | 功能简述 |
 |:--------|:------:|:--------|
-| `sp-{NNN}-{冲刺名}` | F{X} | {来自 sprint 的业务描述} |
+| `sp-{NNN}-{冲刺名}` | F-{功能编号} | {来自 sprint 的业务描述} |
 
 ## 架构落地边界
 
