@@ -1,6 +1,6 @@
 # SSOT — 规格驱动开发规范手册
 
-> **版本**: 5.0.0
+> **版本**: 5.2.0
 > **用途**: 本文档是 SSOT（Single Source of Truth）规格驱动开发的完整规范。每个团队成员在加入时应阅读一次。
 > **AI 协作入口**: `AGENTS.md`（AI 读取的浓缩版，位于根目录）
 > **核心理念**: 一次冲刺 = 一个完整容器（PM 产品设计 + Dev 技术规格）。`architecture/` 维护三份当前架构事实，`architecture/adrs/` 只保存低频、不可变的架构决策历史；spec 是可执行的小迭代，记录当前架构在本阶段实现到什么程度。
@@ -489,7 +489,7 @@ cargo new tools/backup-tool                                          # 工具（
 
 在 `architecture/runtime.md` 定义项目的配置项和环境变量。开发时，在所属项目内，按框架的配置路径提供 `.example` 样板，例如 `.env.example` 或 `application.yml.example`。试运行或部署到生产环境时，复制为 `.env`、`application.yml` 等框架读取的文件名，再填入对应环境的配置值。
 
-#### 4.3.1 归类判定：`apps/` / `businesses/` / `tools/`（v5.0.0）
+#### 4.3.1 归类判定：`apps/` / `businesses/` / `tools/`（v5.2.0）
 
 > **归类只由「服务对象 + 交付形态」决定，与目录名、仓库名、项目名、组件名字无关。**
 > 名称里出现「工具 / tool / util / helper / script / 脚本」**不构成**进入 `tools/` 的理由；出现「app / client / web」**也不构成**进入 `apps/` 的理由。

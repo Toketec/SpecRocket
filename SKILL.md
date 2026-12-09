@@ -3,7 +3,7 @@ name: spec-rocket
 description: "斜杠命令 /spec-rocket — 规格驱动开发（SDD）框架。子命令：init, brainstorm, migrate, preview, update。"
 license: MIT
 metadata:
-  version: "5.0.0"
+  version: "5.2.0"
 ---
 
 # `/spec-rocket` — SpecRocket 项目引导命令
