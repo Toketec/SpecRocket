@@ -486,11 +486,11 @@ cmd_migrate() {
     cp "$TEMPLATE/architecture/adrs/_template.md" architecture/adrs/_template.md
     ok "    补齐: architecture/adrs/_template.md"
   fi
-  # architecture/ 根目录只允许三份当前文档和 adrs/，不自动删除或猜测其他架构资料
+  # architecture/ 根目录保留指引、三份当前文档和 adrs/，其他资料交由 AI 核对。
   while IFS= read -r f; do
     ARCHITECTURE_STRAY+=("$f")
     REPORT_NEEDED=1
-  done < <(find architecture -mindepth 1 -maxdepth 1 ! -name "architecture.md" ! -name "data-model.md" ! -name "runtime.md" ! -name "adrs" 2>/dev/null || true)
+  done < <(find architecture -mindepth 1 -maxdepth 1 ! -name "README.md" ! -name "architecture.md" ! -name "data-model.md" ! -name "runtime.md" ! -name "adrs" 2>/dev/null || true)
   # 已有 sprint 容器补齐 prototypes.md（UI 设计文档，v3.2.1）
   if [ -d sprints ]; then
     while IFS= read -r pd; do
@@ -519,6 +519,15 @@ cmd_migrate() {
       fi
     fi
   fi
+  # 补齐四份目录指引，包括冲刺模板留待合并时缺失的指引。
+  for guide in docs/README.md architecture/README.md \
+    sprints/_template/docs/README.md sprints/_template/specs/README.md; do
+    if [ ! -f "$guide" ] && [ -f "$TEMPLATE/$guide" ]; then
+      mkdir -p "$(dirname "$guide")"
+      cp "$TEMPLATE/$guide" "$guide"
+      ok "    补齐: $guide"
+    fi
+  done
   # README.md 承载项目业务信息；其余根目录规则入口按最新模板整文件同步。
   sync_template_root_guides() {
     local project_name source_file target_file tmp_file guide_diff
@@ -741,7 +750,7 @@ cmd_migrate() {
     REPORT_NEEDED=1
   fi
   if [ "${#ARCHITECTURE_STRAY[@]}" -gt 0 ]; then
-    warn "architecture/ 根目录只允许三份当前架构文档，以下内容需由 AI 收敛后移出（禁止新增 README）："
+    warn "architecture/ 根目录保留 README.md、三份当前架构文档和 adrs/，以下内容需由 AI 收敛后移出："
     for f in "${ARCHITECTURE_STRAY[@]}"; do
       echo "    - $f"
     done
@@ -933,7 +942,7 @@ cmd_migrate() {
       if [ "${#ARCHITECTURE_STRAY[@]}" -gt 0 ]; then
         echo "### architecture/ 根目录待收敛项"
         echo ""
-        echo "> 当前架构根目录只保留 architecture.md、data-model.md、runtime.md，不建立 README。将当前有效事实合并到三份文档；历史决策进入 architecture/adrs/；操作手册进入 assets/manuals/，配置随所属项目存放。"
+        echo "> 当前架构根目录保留 README.md、architecture.md、data-model.md、runtime.md 和 adrs/。将当前有效事实合并到三份当前架构文档；历史决策进入 architecture/adrs/；操作手册进入 assets/manuals/，配置随所属项目存放。"
         echo ""
         for f in "${ARCHITECTURE_STRAY[@]}"; do
           echo "- $f"

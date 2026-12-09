@@ -13,7 +13,7 @@
 
 | # | 优势 | 说明 |
 |:-:|:----|:------|
-| 1 | **结构更轻量** | 无 package.json、无构建工具链、无 VS Code 绑定。当前架构最多 3 份文档且不设 README，配合迭代容器、单文件 ADR 与产品文档模板。运行 `/spec-rocket init [项目名]` 或框架的 `init.sh [项目名]`，在当前目录下创建同名项目；省略参数时先询问项目名 |
+| 1 | **结构更轻量** | 无 package.json、无构建工具链、无 VS Code 绑定。当前架构由三份文档描述，配合目录指引、迭代容器、单文件 ADR 与产品文档模板。运行 `/spec-rocket init [项目名]` 或框架的 `init.sh [项目名]`，在当前目录下创建同名项目；省略参数时先询问项目名 |
 | 2 | **边界定位清晰，适合企业协作** | 五步法（PM→Dev+AI→评审→AI编码→Dev收尾）明确每个角色职责边界。PM 不需要懂技术实现，Dev 不需要反复解释需求，AI 不跳步骤不改方案 |
 | 3 | **阶段切片，可组合复原** | 一次冲刺拆多个 spec。优先解耦，也允许契约稳定、责任明确的有向依赖；按依赖顺序执行可等价复原各阶段的功能、业务逻辑、数据行为和产品外观 |
 | 4 | **可脱离 AI 工具独立交付** | `_template/` + 命名约定 + 目录职责表构成完整的项目管理框架。即使所有 AI 工具消失，团队仍可按此结构交付、复用、维护 |
@@ -42,6 +42,7 @@ project-root/
 ├── README.md                         # ★ 项目介绍（`init` 时填入项目名，之后再完善项目介绍）
 │
 ├── docs/                             # ★ 稳定层 — 全版本通用的产品规划文档
+│   ├── README.md                     # 目录指引：文档职责、编辑顺序和占位规则
 │   ├── product-overview.md           # ★ 产品概览（用户画像、核心场景、术语表）
 │   ├── non-functional-reqs.md        # ★ 非功能需求 — 性能/SLA/安全/合规
 │   ├── visual-design.md              # ★ 视觉设计规范
@@ -52,8 +53,9 @@ project-root/
 ├── sprints/                          # ★ 迭代层 — 每次迭代的完整容器
 │   ├── _template/                    # ★ sprint 模板（创建新 sprint 时 cp）
 │   │   ├── docs/                     # ★ 冲刺产品文档（PM 产出）
-│   │   │   ├── SPRINT-features.md    #   冲刺目标 + 功能清单 + 业务验收条件
-│   │   │   ├── functional-overview.md #   本版本功能总览 + 路线图
+│   │   │   ├── README.md             #   冲刺文档指引
+│   │   │   ├── SPRINT-features.md    #   冲刺目标 + 功能清单 + 用户使用流程 + 业务验收条件
+│   │   │   ├── functional-overview.md #   冲刺功能需求索引（可选）
 │   │   │   ├── user-scenarios.md     #   本版本用户旅程 + 用例
 │   │   │   ├── business-flows.md     #   核心业务流程图（泳道/时序/状态，必写）
 │   │   │   ├── uml-pack.md           #   UML 图表包（按需，最小化原则）
@@ -61,6 +63,7 @@ project-root/
 │   │   │       ├── prototypes.md     #   本版本页面结构/布局/内容/线框/文案
 │   │   │       └── prototype.html    #   可点击交互原型（纯演示）
 │   │   └── specs/                    # ★ 本次迭代的规格库（Dev 产出）
+│   │       ├── README.md             #   规格文档指引
 │   │       ├── _template/            #   规格模板（cp 建新规格）
 │   │       │   ├── requirements.md   #   架构基线 + 阶段边界 + 局部方案 + 验收条件
 │   │       │   ├── plan.md           #   实现步骤 + 文件清单
@@ -81,7 +84,8 @@ project-root/
 │           ├── spec-002-后端认证服务/  #   后端独立规格 → 可并行开发
 │           └── ...
 │
-├── architecture/                     # ★ 当前技术架构（根目录最多 3 份 Markdown，无 README）
+├── architecture/                     # ★ 当前技术架构
+│   ├── README.md                     # 架构文档指引
 │   ├── architecture.md               # ★ 应用、服务、工具、边界、调用关系与技术约束
 │   ├── data-model.md                 # ★ 当前实体、关系、数据归属与演进约束
 │   ├── runtime.md                    # ★ 中间件、外部服务、部署形态、配置、可用性与恢复边界
@@ -112,13 +116,15 @@ project-root/
 **核心原则**:
 - `docs/` = **稳定层** — 只放全版本通用的产品规划文档（产品概览、非功能需求、视觉规范、白皮书）。**不动摇的设计决策放这里，每次迭代的细节放 sprint**。
 - `sprints/` = **迭代层** — 每次迭代的完整容器：`docs/`（PM 产品设计）+ `specs/`（Dev 技术规格）。**多个 spec 共同促成一次迭代的所有开发任务**。上次迭代的文档和原型作为历史记录，不覆盖。
-- `architecture/` = **当前架构层** — 只维护 `architecture.md`、`data-model.md`、`runtime.md` 三份当前有效事实，不添加 README，不按冲刺复制快照。三份文档必须能脱离 ADR 独立说明系统边界、模块链路、数据生命周期、运行拓扑与失败恢复；AI 首次进入项目先读当前架构，而不是全量扫描 ADR。
+- `architecture/` = **当前架构层** — `README.md` 说明各文档的职责、维护关系及何时新增 ADR。`architecture.md`、`data-model.md`、`runtime.md` 三份文档维护当前事实，并能脱离 ADR 独立说明系统边界、模块链路、数据生命周期、运行拓扑与失败恢复。AI 首次进入项目先读当前架构。
 - `architecture/adrs/` = **架构决策历史** — 仅当系统边界、数据归属、一致性/安全模型或核心技术选择等架构不变量变化时新增一份单文件 ADR；ADR 解释“为什么改”，不能代替当前架构。
 - `apps/` / `businesses/` / `tools/` = **实现域** — 只关心实现，不再携带规格。每个子目录对应一个项目，包含其实现和配置。实现可以使用框架代码（Next.js / Spring Boot / Cargo 等，目录结构由框架脚手架决定，不额外建 `src/` 壳），也可以只含配置与镜像构建或直接使用外部镜像。规格统一放在冲刺中。模块按服务对象和交付形态归类（见 §4.3.1）。
 - `assets/` = **运营资产域** — 由 Ops 维护，按用途归入四类目录（见 §4.5）。
 - `AGENTS.md` = **AI 协作入口**，浓缩规范供 AI 读取
 
 > **关键约束**: `docs/` 根目录不存放版本迭代型文档（如场景、流程、图表、原型）。迭代型产品文档必须随版本放入 `sprints/sp-NNN-*/docs/`，技术规格放入同 sprint 的 `specs/`。一个冲刺一个完整容器。
+
+模板的 `AGENTS.md` 定义角色、五步流程和执行门禁，各目录的 `README.md` 说明所属文档的职责与编写规则。冲刺的两份目录指引随冲刺模板复制。
 
 ---
 
@@ -140,6 +146,8 @@ project-root/
 
 ## 三、五步开发流程 (Core Workflow)
 
+框架角色为 PM、Dev/TL、Ops 和 QA。Dev/TL 由同一人承担开发与技术负责人职责。Ops 维护运营资产，QA 负责人工验收与签收。
+
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
 │ Step 1  │ PM 独作 — 产品设计阶段                                          │
@@ -151,7 +159,7 @@ project-root/
 │         │ 产出: architecture/ 当前架构 + 必要ADR + sprints/*/specs/ 实现切片│
 │         │ Dev 给方向 → AI 写完整spec四文件                                 │
 ├─────────────────────────────────────────────────────────────────────────┤
-│ Step 3  │ PM + Dev 共同 — 方案评审                                        │
+│ Step 3  │ PM + Dev/TL 共同 — 方案评审                                     │
 │         │ PM 审: "spec 的方案能满足业务需求吗?"                             │
 │         │ Dev/TL 审: "方案架构合理、边界清晰吗?"                            │
 │         │ → 通过 或 打回 Step 2                                           │
@@ -174,20 +182,20 @@ project-root/
 **产出去哪**: `docs/` 和 `sprints/sp-NNN-*/docs/`
 **AI 能力边界**: AI 可协助润色文案、画 ASCII 流程图、生成 HTML 原型模板，**但业务流程定义和验收条件由 PM 把关**
 
-**交付物清单**（按需选，不强制全部写完才进入 Step 2）:
+**交付物清单**
 
 | 文件 | 必需度 | 说明 |
 |:----|:-----:|:-----|
 | `docs/product-overview.md` | ⭐⭐⭐ | 用户画像、核心场景、术语表。所有后续文档的锚点 |
 | `docs/non-functional-reqs.md` | ⭐⭐⭐ | **必须存在**，无要求也要一行占位。性能/SLA/安全/合规基线 |
 | `docs/visual-design.md` | ⭐⭐⭐ | **必须存在**，无 UI 也要一行占位。视觉方向 |
-| `docs/whitepaper.md` | ⭐⭐ | 产品愿景/市场定位/核心理念。无对外需求可一行占位 |
-| `sprints/*/docs/functional-overview.md` | ⭐⭐ | 5+ 功能点的项目建议写。本冲刺功能索引，不维护进度状态 |
+| `docs/whitepaper.md` | ⭐⭐⭐ | 产品愿景/市场定位/核心理念。无对外白皮书需求的内部工具或脚本可一行占位 |
+| `sprints/*/docs/functional-overview.md` | ⭐⭐ | 冲刺达到 5 个功能点时建议编写，作为本冲刺功能索引 |
 | `sprints/*/docs/user-scenarios.md` | ⭐⭐⭐ | 用户旅程总览（叙述式阶段表）+ 用例清单。Dev 理解业务的基础 |
 | `sprints/*/docs/business-flows.md` | ⭐⭐⭐ | 核心业务流程图（泳道/时序/状态）。**业务闭环一眼可见** |
 | `sprints/*/docs/uml-pack.md` | ⭐⭐ | 软件工程图表包（用例/ER/类图/C4）。**按需最小化绘制** |
 | `sprints/*/docs/prototypes/` | ⭐⭐ | 客户端项目建议做：**prototypes.md**（本版本页面结构/布局/内容/线框/文案）+ **prototype.html**（交互原型） |
-| `sprints/*/docs/SPRINT-features.md` | ⭐⭐⭐ | 每次冲刺的功能描述（含业务验收条件） |
+| `sprints/*/docs/SPRINT-features.md` | ⭐⭐⭐ | 冲刺目标、功能清单、用户使用流程和业务验收条件 |
 
 **编辑顺序（必须遵守，不跳序）**:
 
@@ -199,7 +207,7 @@ project-root/
 | 4️⃣ | `docs/whitepaper.md` | 白皮书（愿景/定位），影响对外叙事 |
 | 5️⃣ | `sprints/sp-NNN-*/docs/` | 版本迭代设计，依赖前四步的全局决策 |
 
-**占位规则**: `docs/` 根目录下的每个必填文件必须存在并有内容。无实质可写时写一行占位说明「为什么不需要」。
+四份项目级产品文档均须存在并有内容。`product-overview.md` 填写实际产品设计，其余三份在确实不适用时用一行说明原因。
 
 | 文件 | 占位示例 |
 |:----|:--------|
@@ -207,7 +215,9 @@ project-root/
 | `visual-design.md` | `本项目无前端界面（纯后端/脚本/CLI），不涉及视觉设计。` |
 | `whitepaper.md` | `本项目为内部工具，不涉及对外白皮书。` |
 
-**进入 Step 2 的条件**: 至少 `product-overview.md` + `sprints/sp-NNN-*/docs/user-scenarios.md` + `sprints/sp-NNN-*/docs/SPRINT-features.md` 就位并经过 TL 技术可行性评审。
+`user-scenarios.md`、`business-flows.md` 和 `SPRINT-features.md` 均须存在。冲刺没有新增或受影响的场景或业务执行流程时，对应的场景或流程文件用一行说明原因，可引用沿用的既有设计。`SPRINT-features.md` 在冲刺目标或范围待确认时可暂用一行说明。
+
+进入 Step 2 前，项目级和冲刺必备文档须就位，`SPRINT-features.md` 须明确冲刺目标、范围与业务验收条件，Dev/TL 须完成技术可行性评审，PM 与 Dev/TL 须确认适用的非功能需求可落地。
 
 ---
 
@@ -228,7 +238,7 @@ project-root/
 
 **AI 的职责**（基于 Dev 的方向自动完成）:
 
-- 只有架构不变量变化时新增 `architecture/adrs/adr-YYYYMMDD-*.md`，并同步三份当前架构文档
+- 架构不变量变化时，在 `architecture/adrs/` 起草单文件 ADR，更新受影响的当前架构文档，并提交 Step 3 评审
 - 根据当前代码、部署单元、数据流和外部集成识别协作边界；无共享边界时不额外创建公共契约，有共享边界时补齐生产方、消费方、权威定义和兼容策略
 - 写 `sprints/sp-NNN-*/specs/spec-XXX-*/` 四文件（requirements / plan / tasks / check）
 
@@ -306,9 +316,10 @@ project-root/
 1. 读 requirements.md 理解方案
 2. 按 plan.md 步骤逐文件实现
 3. 契约或数据模型受影响时，先更新已评审的权威定义，再同步实现、消费方、Mock 和生成物
-4. 每完成一个步骤更新 tasks.md 状态
-5. 运行 check.md 中适用的自检并记录结果
-6. 展示改动 → 等待用户确认 → 提交
+4. 按步骤更新 tasks.md，开始实现前核对上游规格和契约是否满足进入状态
+5. 执行 check.md 的适用自检，记录结果及等价验证方式，通过后勾选。退出状态和临时实现的核对结果也记在 check.md
+6. 任务的适用验证通过后，在 tasks.md 记录结果或证据链接，再将任务标为完成
+7. 展示改动 → 由用户确认并提交
 ```
 
 **禁止**:
@@ -337,7 +348,7 @@ project-root/
 | 集成 | ⭐⭐ 单规格 | 🔴 跨规格数据流 |
 | 代码风格 | ⭐⭐⭐ 格式化 | ⚪ 团队约定（命名、注释风格） |
 
-**QA 验收**: 跑 `check.md` 全部人工验收步骤，通过后签署 done。
+QA 逐项执行并勾选 `check.md` 的人工验收项，全部通过后签收。无专职 QA 时由 Dev 执行，PM 确认业务验收条件均满足。
 
 ---
 
@@ -374,11 +385,9 @@ QA 跑人工验收项。如果项目没有专职 QA，Dev 自行验收，PM 确�
 | `product-overview.md` | 用户画像、核心场景、价值主张、成功指标、**业务术语表** | PRD 的"背景/目标/用户" | 200 行 | ✅ |
 | `non-functional-reqs.md` | **非功能需求** — 性能/SLA/安全/合规/埋点/可观测性 | 传统 PRD 的非功能章节 | 不限 | ✅ |
 | `visual-design.md` | **视觉设计规范** — 全局唯一审美边界（颜色/大小/设计语言/风格/动效/间隔），**禁业务设计**；组件仅记跨版本稳定视觉属性 | Figma Design System / UI Kit | 不限 | ✅ |
-| `whitepaper.md` | **白皮书** — 愿景/市场/价值/商机；**质量门槛：全盘视野/无版本关联/双视角/低认知门槛** | 对外介绍材料 | 不限 | ⭐⭐ |
+| `whitepaper.md` | **白皮书** — 愿景/市场/价值/商机，需具备全盘视野、产品与商业视角，并让陌生读者快速理解产品价值 | 对外介绍材料 | 不限 | ✅ |
 | `competition-strategy.md`（可选） | 竞品对比、定位、差异化 | 竞品分析 PPT | — | ❌ |
 | `judge-qa.md`（可选） | 评委/投资人 Q&A 预演 | 答辩准备 | — | ❌ |
-
-> ⚠️ **必填规则**：`non-functional-reqs.md` 和 `visual-design.md` 是 **必填文件**，即使项目极简（纯脚本/CLI/无 UI）也必须存在。无实质内容时写一行占位说明「为什么不需要」，不留空白。`whitepaper.md` 建议存在，内部工具可一行占位。
 
 > ⚠️ **不在 `docs/` 根目录存放的文档**: 用户场景（user-scenarios）、业务流程图（business-flows）、UML 图表（uml-pack）、功能总览（functional-overview）、UI 具体形态（prototypes）。这些必须放入对应的 `sprints/sp-NNN-*/docs/` 目录，一个版本一个完整容器。
 
@@ -414,8 +423,9 @@ sprints/sp-NNN-冲刺名/docs/prototypes/
 ```
 sprints/sp-NNN-冲刺名/
 ├── docs/                           # PM 产品设计
-│   ├── SPRINT-features.md          # 冲刺目标 + 功能清单 + 业务流程 + 验收条件
-│   ├── functional-overview.md      # 本版本功能需求总览
+│   ├── README.md                   # 冲刺文档指引
+│   ├── SPRINT-features.md          # 冲刺目标 + 功能清单 + 用户使用流程 + 业务验收条件
+│   ├── functional-overview.md     # 冲刺功能需求索引（可选）
 │   ├── user-scenarios.md           # 本版本用户旅程总览 + 用例清单
 │   ├── business-flows.md           # 核心业务流程图（Mermaid，必写）
 │   ├── uml-pack.md                 # UML 图表包（用例/ER/类图/C4，按需最小化）
@@ -423,6 +433,7 @@ sprints/sp-NNN-冲刺名/
 │       ├── prototypes.md           # 本版本 UI 设计（页面结构/布局/内容/线框/文案）
 │       └── prototype.html          # 本版本可交互 HTML 原型（纯演示）
 └── specs/                          # Dev 技术规格（多个 spec 共同促成本次迭代）
+    ├── README.md                   # 规格文档指引
     ├── _template/                  # 规格模板（cp 建新规格）
     └── spec-001-前端xxx/           # 具体规格
         ├── requirements.md
@@ -432,6 +443,8 @@ sprints/sp-NNN-冲刺名/
 ```
 
 每个 sprint 是一个独立的、完整的版本容器（产品设计 + 技术规格）。PM 在每个大版本迭代时完整复制一次模板，填入本次版本的完整产品设计；Dev 在 Step 2 时在 `specs/` 中拆解规格。
+
+`SPRINT-features.md` 从用户视角描述功能入口、操作和反馈，集中定义业务验收条件。`business-flows.md` 描述业务触发、规则判断、处理步骤、状态流转和参与方协作，`user-scenarios.md` 用旅程和用例描述用户经历。冲刺文档共用 `F-001` 形式的功能 ID、场景 ID 和优先级。P0 是关闭冲刺前必做的核心路径，P1 重要但可后置，P2 是锦上添花。规格沿用来源功能的 ID，验收执行结果记录在对应规格的 `check.md`。
 
 **PM 需求分流**：编号最大的 Sprint 是当前 Sprint；创建新 Sprint 即表示此前 Sprint 已完成并转为只读历史。是否新建 Sprint 由人决定，项目尚无实际 Sprint 时先询问用户。
 
@@ -529,6 +542,7 @@ cargo new tools/backup-tool                                          # 工具（
 
 ```text
 architecture/
+├── README.md                     # 架构文档指引
 ├── architecture.md               # 当前应用、服务、工具、边界与调用关系
 ├── data-model.md                 # 当前实体、关系、数据归属与演进约束
 ├── runtime.md                    # 中间件、外部服务、部署形态、配置、可用性与恢复边界
@@ -537,7 +551,7 @@ architecture/
     └── adr-19700101-订单系统边界.md  # 已生效、不可变的历史决策
 ```
 
-`architecture/` 根目录最多三份 Markdown，不添加 README。`architecture.md` 聚焦本项目的应用、服务、工具及其依赖关系，包含以配置或镜像交付的模块；`runtime.md` 聚焦为了让项目正常运行所需的其他中间件、外部服务和部署形态。部署脚本随所属项目存放，部署手册进入 `assets/manuals/`，非功能目标进入 `docs/non-functional-reqs.md`。
+`architecture.md` 聚焦本项目的应用、服务、工具及其依赖关系，包含以配置或镜像交付的模块。`runtime.md` 聚焦为了让项目正常运行所需的其他中间件、外部服务和部署形态。部署脚本随所属项目存放，部署手册进入 `assets/manuals/`，非功能目标进入 `docs/non-functional-reqs.md`。
 
 只有系统边界、数据归属、一致性/安全模型、核心技术选择等架构不变量变化时才新增 ADR，并同步受影响的当前架构文档。普通字段、局部接口、Mock 替换和规格阶段差异不自动形成 ADR。
 
@@ -574,6 +588,7 @@ cp architecture/adrs/_template.md "architecture/adrs/adr-$(date +%Y%m%d)-决策�
 
 ```
 sprints/sp-NNN-冲刺名/specs/
+├── README.md                         # 规格文档指引
 ├── _template/                       # 规格模板（cp 建新规格）
 │   ├── requirements.md
 │   ├── plan.md
@@ -594,8 +609,8 @@ sprints/sp-NNN-冲刺名/specs/
 |:----|:----|:--------|
 | `requirements.md` | 阶段边界 + 局部方案 + 验收条件 | 当前架构基线、进入状态、实现程度、退出状态、临时实现与收口责任、接口/数据/界面方案 |
 | `plan.md` | 可复原的实现顺序 + 文件清单 | 从进入状态到退出状态的步骤、迁移/配置/资产、Mock 替换点与风险 |
-| `tasks.md` | 任务拆分 + 验证 + 审计追踪 | 任务表、有向依赖、契约冻结、阶段边界验证、回归范围 |
-| `check.md` | AI 自检 + 人工验收 | 架构/规格一致性、阶段实现真实性、功能/业务/数据/外观验收、QA 签收 |
+| `tasks.md` | 任务拆分 + 验证 + 审计追踪 | 任务表、依赖、进入状态核对、任务状态及验证证据 |
+| `check.md` | AI 自检 + 退出状态验证 + 人工验收 | 架构/规格一致性、临时实现收口、回归范围、验收结果与签收 |
 
 ### 5.3 跨规格引用（Context Contract）
 
@@ -632,6 +647,8 @@ A spec 想确认依赖方 B 的接口格式，直接在 A 的 `requirements.md` 
 ### 重构流程（介入 → 理解 → 保持 → 重构）
 
 > **不区分项目是否 SpecRocket 基础**。执行 `./spec-rocket migrate` 时：脚本只扫描 SpecRocket 框架目录、历史规则入口和已知旧结构（①），不按版本号、hash、日期等关键词全仓扫描源码、依赖、配置或普通业务文档；AI 再理解项目现状与设计意图（②），保持原有设计不变（③），补齐骨架、迁移旧结构、收敛游离文档到最新模板标准（④⑤）。
+>
+> 补齐骨架时，脚本从模板补齐缺失的 `docs/README.md`、`architecture/README.md`、`sprints/_template/docs/README.md` 和 `sprints/_template/specs/README.md`。冲刺模板待合并时，其中缺失的目录指引也会补齐。
 >
 > 重构时，AI 根据项目现状新建或美化根目录 `README.md`。保留有效的介绍、上手说明和项目链接，并更新因迁移而变化的路径。
 >

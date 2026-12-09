@@ -26,9 +26,9 @@ SpecRocket/                      ← 本仓库
 ├── template/               ← 项目模板框架（init/migrate 复制此目录）
 │   ├── AGENTS.md               ← AI 协作规则
 │   ├── CLAUDE.md               ← Claude Code 入口（引用 AGENTS.md）
-│   ├── docs/                   ← 稳定层产品文档模板（含 whitepaper.md）
-│   ├── sprints/_template/      ← 迭代容器模板（docs/ 产品设计 + specs/ 技术规格）
-│   ├── architecture/           ← 当前架构 3 文件 + adrs/ 单文件决策历史（无 README）
+│   ├── docs/                   ← 产品文档指引与四份项目级产品文档模板，有README 指引
+│   ├── sprints/_template/      ← 冲刺容器（docs/ 与 specs/ 各有 README 指引）
+│   ├── architecture/           ← README 指引、三份当前架构文档与 adrs/ 决策历史
 │   ├── assets/                 ← 运营资产模板（interfaces/standards/manuals/archive）
 │   ├── apps/businesses/tools/  ← 实现域模板（可用代码、配置或镜像，规格在冲刺内）
 │   └── ...
@@ -40,7 +40,7 @@ SpecRocket/                      ← 本仓库
 
 - 产品、当前架构、冲刺、计划和需求文档只描述当前有效的设计、约束与实现，不维护“最近变更”“最后更新”、修订历史或文档生命周期状态；历史由 Git 提供。`architecture/adrs/` 是唯一的架构决策历史例外。
 - 项目整体的粗粒度功能进度只维护在根目录 `README.md`，不描述实现细节。
-- 规格中的 `tasks.md` 与 `check.md` 必须维护任务、自检和人工验收状态，这是规格执行闭环的一部分。
+- 冲刺的 `SPRINT-features.md` 定义业务验收条件。规格的 `tasks.md` 记录任务状态和验证证据，`check.md` 记录 AI 自检、退出状态验证及人工验收结果。任务的适用验证通过后，在 `tasks.md` 写入验证方式及结果或链接，再标为完成。
 - 业务实体状态、UI 状态机和兼容性版本要求属于设计事实，不属于项目进度状态，应在对应设计中正常维护。
 - `assets/interfaces/` 中的公共契约属于代码实现的一部分，每个接口只保留一份当前有效的权威定义，并与实现同步修改；不按日期或修订号复制历史契约。
 - 如果系统同时支持多个协议版本，在同一份当前契约中描述实际仍受支持的版本，历史差异由 Git 提供。
@@ -120,19 +120,17 @@ SpecRocket/                      ← 本仓库
 
 ### 📌 占位规则
 
-> `docs/` 根目录下的每个文件在 brainstorm 结束时**必须存在并有内容**。即使项目极简也要写一行占位，不能漏或删。
+> 四份项目级产品文档在 brainstorm 结束时都须存在并有内容。`product-overview.md` 填写实际产品设计，其余三份只在下表条件满足时用一行说明原因。
 
-| 文件 | 占位示例 |
-|:----|:--------|
-| `non-functional-reqs.md` | `本项目为无用户交互的脚本工具，无特殊非功能需求要求。` |
-| `visual-design.md` | `本项目无前端界面（纯后端/脚本/CLI），不涉及视觉设计。` |
-| `whitepaper.md` | `本项目为内部工具，不涉及对外白皮书。` |
-
-> 占位原则：说清楚**为什么不需要**，不留"可能是忘了"的疑问。
+| 文件 | 占位条件 | 占位示例 |
+|:----|:--------|:--------|
+| `non-functional-reqs.md` | 项目无特殊非功能需求 | `本项目为无用户交互的脚本工具，无特殊非功能需求要求。` |
+| `visual-design.md` | 项目无前端界面 | `本项目无前端界面（纯后端/脚本/CLI），不涉及视觉设计。` |
+| `whitepaper.md` | 内部工具或脚本且无对外白皮书需求 | `本项目为内部工具，不涉及对外白皮书。` |
 
 ### 执行流程
 
-1. 确认 `docs/` 存在，没有就先跑 init
+1. 确认 `docs/` 存在，没有就先跑 init。按 `docs/README.md` 了解项目级文档的职责与填写规则。
 2. **阶段①** — 写 product-overview.md：依次提问
 
    | # | 问题 | 写入哪里 |
@@ -150,12 +148,16 @@ SpecRocket/                      ← 本仓库
    - 纯后端/脚本/CLI → 写入占位行
 5. **阶段④** — 写 whitepaper.md：判断是否有对外白皮书需求
    - 对外产品 → **按质量门槛写完整**：全盘视野、无版本关联、产品专家+商业精英双视角、痛点→收益→商机、低认知门槛
-   - 内部工具 → 写入占位行
+   - 无对外白皮书需求的内部工具或脚本 → 写入占位行
 6. **阶段⑤** — 创建 sp-001：一个问题引导
 
    | # | 问题 | 写入哪里 |
    |:--|:-----|:---------|
    | 5 | 第一个版本准备发布哪些功能？给这个版本取一个简短名称。 | 创建 `sprints/sp-001-冲刺名/` 从 _template |
+
+   复制完整冲刺模板，按冲刺 `docs/README.md` 准备产品设计。`SPRINT-features.md` 记录冲刺目标、范围、功能清单、用户使用流程和业务验收条件，以 `F-001` 形式编号，并与场景、优先级保持一致。`user-scenarios.md` 记录用户旅程和用例，`business-flows.md` 记录业务执行流程。本冲刺无新增或受影响的场景、流程时，对应文件可写一行说明并引用沿用的设计。目标或范围待确认时，`SPRINT-features.md` 可暂时占位。功能达到 5 项时建议写 `functional-overview.md` 作为索引，UML 按需绘制，客户端项目建议提供设计说明和交互原型。
+
+   进入开发流程 Step 2 前，项目级及冲刺必备文档须就位，`SPRINT-features.md` 须明确目标、范围和业务验收条件，Dev/TL 须完成技术可行性评审，PM 与 Dev/TL 须确认适用的非功能需求可落地。
 
 7. 复用用户在前五阶段已明确的产品定位、目标用户、核心场景和首个冲刺计划，完善根目录 `README.md`。简明介绍项目价值和关键能力，区分已可用能力与计划，并保留有效的上手命令和链接。README 缺失时参考模板新建。将 README 与 5 组文件一起展示给用户确认。
 8. 问："还要补充什么？直接告诉我改哪里"
@@ -280,7 +282,7 @@ AI 在动手前先读项目——**理解是保持的前提，不知道原有设
 
 **第 4 步：重构（脚本 + AI）**
 
-- **补齐新骨架**（只添加不存在的文件，不覆盖已有业务内容）：`AGENTS.md`、`.gitignore`、`docs/*`、`architecture/{architecture,data-model,runtime}.md`、`architecture/adrs/_template.md`、最新版 `sprints/_template/`、`apps|businesses|tools/` `.gitkeep`、`assets/`
+- **补齐新骨架**（只添加不存在的文件，不覆盖已有业务内容）：`AGENTS.md`、`.gitignore`、`docs/*`、`architecture/{architecture,data-model,runtime}.md`、`architecture/adrs/_template.md`、最新版 `sprints/_template/`、`apps|businesses|tools/` `.gitkeep`、`assets/`、骨架中缺失的 `README.md`。
 - **归位实现模块**：把根目录或非规范位置的实现模块，按「目录归类判定」节归入 `apps/` / `businesses/` / `tools/`（**证据优先，禁止按名称**）；每个子目录直接放一个项目，沿用其框架结构或配置与镜像构建结构；移动后同步更新构建脚本、部署编排、CI 与文档中的路径。把旧 `assets/configs/` 或根目录 `config/` 的配置按引用关系并入所属项目，并同步配置路径和引用。按报告更新 `assets/README.md` 和 `architecture/runtime.md` 中的旧指引，保留有效的项目专属内容。
 - **整理运营资产**：按四类目录归位；根目录旧 `archive/` 和 `assets/archive/` 有同名内容时，保留各版本至确认去向后再合并。
 - **收敛当前架构**：结合代码、数据迁移、部署配置和旧 ADR，填写三份当前文档并删除模板占位。三份文档必须共同构成当前架构 SSOT，而不是 ADR 索引、执行摘要或链接集合：

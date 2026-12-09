@@ -126,7 +126,7 @@ Would SpecRocket still matter? **Yes, even more so.** Your team will still need 
 |:---------|:----------------|:-----------------------|
 | 📋 **Requirements handoff** | The PM reads the same `product-overview.md` the AI reads. | The team asks the AI to recall what was said last time. |
 | 🧠 **Understanding the architecture and its decisions** | Read the three files in `architecture/` for the current design, then consult individual ADRs as needed to understand why decisions were made. | The team asks the AI what the architecture actually looks like now. |
-| 🔍 **Code acceptance** | A developer signs off on each item in `check.md`. | The team reads generated code and guesses whether it is correct. |
+| 🔍 **Code acceptance** | QA verifies each human acceptance item in `check.md` and signs off once all pass. | The team reads generated code and guesses whether it is correct. |
 | 👥 **Dividing work across the team** | A sprint has several specs for different stages, with directed dependencies, stable contracts, and clear ownership of follow-through. | One file change affects three modules, and nobody feels safe making it. |
 | 🚧 **Onboarding** | Read the current architecture and the relevant spec, then run `preview` to get started. | The new team member starts by asking the AI to explain the project. |
 
@@ -217,6 +217,8 @@ You: Enter ~/projects/legacy-app
 
 ## 📋 The 5-Step Development Flow
 
+The PM owns product design. One person fills both the developer and technical lead duties as Dev/TL. Ops maintains operational assets, and QA handles human acceptance.
+
 ```
 ┌─────────┬─────────────────────────────────────────────────────────────────────┐
 │ Step 1  │ PM handles product design                                           │
@@ -230,7 +232,7 @@ You: Enter ~/projects/legacy-app
 │         │ and implementation slices in sprints/*/specs/                       │
 │         │ Dev sets the direction. AI writes all four files for each spec.     │
 ├─────────┼─────────────────────────────────────────────────────────────────────┤
-│ Step 3  │ PM and Dev review the proposed design                               │
+│ Step 3  │ PM and Dev/TL review the proposed design                            │
 │         │ PM: Does the spec meet the business requirements?                   │
 │         │ Dev/TL: Is the architecture sound and are boundaries clear?         │
 │         │ Approve the spec or return it to Step 2.                            │
@@ -238,8 +240,7 @@ You: Enter ~/projects/legacy-app
 │ Step 4  │ AI implements the approved spec                                     │
 │         │ Inputs: approved requirements.md and plan.md                        │
 │         │ AI generates code and updates tasks.md.                             │
-│         │ Run type checks, builds, and curl checks. Follow check.md and       │
-│         │ record the self-check results.                                      │
+│         │ Run applicable self-checks in check.md and record the results.       │
 ├─────────┼─────────────────────────────────────────────────────────────────────┤
 │ Step 5  │ Dev wraps up and confirms acceptance                                │
 │         │ Fix minor bugs left by the AI.                                      │
@@ -248,12 +249,14 @@ You: Enter ~/projects/legacy-app
 └─────────┴─────────────────────────────────────────────────────────────────────┘
 ```
 
+`SPRINT-features.md` defines sprint goals, features, user flows, and business acceptance criteria. `business-flows.md` describes how the business process runs.
+
 **The four spec files**
 
 - `requirements.md` defines the architecture baseline, entry and exit states, how much to implement, and the design for that slice.
 - `plan.md` defines a reproducible implementation sequence.
-- `tasks.md` tracks implementation and dependencies.
-- `check.md` records AI self-checks and human acceptance.
+- `tasks.md` tracks task status and verification evidence.
+- `check.md` records AI self-checks, exit-state verification, and human acceptance results.
 
 **Contracts apply at shared boundaries.** In Step 2, AI uses the current project to identify boundaries across services, languages, independent deployments, or external consumers. Public contracts apply to shared boundaries only. Before parallel development starts, identify the producer, consumers, and authoritative contract in `assets/interfaces/`. The user decides whether to build tools for contracts or data models. Any tools they choose to build go in `tools/` and follow the usual spec review, implementation, and acceptance process.
 
@@ -275,9 +278,9 @@ SpecRocket/
 ├── template/               ← Project skeleton copied by init and migrate
 │   ├── AGENTS.md              ← AI collaboration rules
 │   ├── CLAUDE.md              ← Claude Code entry (references AGENTS.md)
-│   ├── docs/                  ← Stable-layer product docs (incl. whitepaper)
-│   ├── sprints/_template/     ← Sprint container (docs/ product + specs/ tech)
-│   ├── architecture/           ← 3 current architecture docs + single-file ADR history (no README)
+│   ├── docs/                  ← Writing guide and four project-level product document templates，with README guides
+│   ├── sprints/_template/     ← Sprint container, with README guides in docs/ and specs/
+│   ├── architecture/          ← README guide, three current architecture docs, and ADR history
 │   ├── assets/                ← Operations assets (interfaces/standards/manuals/archive)
 │   ├── apps/businesses/tools/ ← Implementation domains (code, configuration, or images; specs live in sprints)
 │   └── ...
