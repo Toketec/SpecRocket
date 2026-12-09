@@ -1,7 +1,6 @@
 # ADR-{YYYYMMDD}: {决策名称}
 
-> **文件名**: `adr-{YYYYMMDD}-{决策名}.md`
-> **生效边界**: `sprints/sp-{NNN}-{name}/specs/spec-{XXX}-{name}/`
+> **生效规格**: `sprints/sp-{NNN}-{name}/specs/spec-{XXX}-{name}/` · {首次落地的范围}
 > **替代决策**: {无，或引用被替代的 ADR}
 > **同步更新**: `architecture/{architecture|data-model|runtime}.md` 的 {章节}
 
@@ -28,5 +27,3 @@
 ## 相关规格
 
 - `sprints/sp-{NNN}-{name}/specs/spec-{XXX}-{name}/`: {本决策从哪个实现切片开始落地}
-
-> ADR 是已通过 Step 3 评审的架构决策历史，创建后不改写原决策；后续变化新增 ADR，并同步更新 `architecture/` 中的当前有效架构。
