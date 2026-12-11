@@ -6,13 +6,13 @@
 > **新建规格**: `cp -r specs/_template specs/spec-{XXX}-{规格名}`（编号在冲刺内递增 001, 002…）
 > **覆盖范围**: 前端 `apps/{app-name}/` · 后端 `businesses/{service-name}/` · 工具 `tools/{tool-name}/`（按需填写，可多选）
 > **基于冲刺**: `sprints/sp-{NNN}-{冲刺名}/docs/SPRINT-features.md` 中的功能 F-{功能编号}
-> **当前架构基线**: `architecture/architecture.md` + {按需引用 `architecture/data-model.md` / `architecture/runtime.md` / `architecture/adrs/adr-YYYYMMDD-*.md`}
+> **当前架构基线**: {写明约束本次实现的架构结论。需核对精确定义时，直达权威章节或文件}
 > **依赖规格**: {无，或 `spec-00X-xxx`}
 > **本文档职责**: 定义本次实现切片如何落地已评审架构，不重复定义系统架构。
 
 ## 问题
 
-{为什么需要做这个。引用冲刺文档中的业务描述}
+{就地写明需要解决的问题及本规格沿用的业务规则。需要追溯时，可用相对链接直达冲刺文档的对应章节。}
 
 ## 原冲刺功能
 
@@ -57,7 +57,7 @@ businesses/auth-service (服务层)
 
 ### 接口/API 落地
 
-共享接口引用 `assets/interfaces/` 中的权威定义，本节记录本规格的落地范围。模块内部接口可按下例描述。
+共享接口在本节写清落地范围、依赖行为和需核对的接口项，并定位到 `assets/interfaces/` 中的权威定义。模块内部接口可按下例描述。
 
 ```text
 {method} /api/{path}
@@ -69,14 +69,12 @@ businesses/auth-service (服务层)
 ### 数据落地
 
 ```text
-{本规格新增或变更的 migration / Schema / 缓存键，并引用 `architecture/data-model.md` 中的当前模型}
+{本规格新增或变更的 migration / schema / 缓存键，以及适用的数据语义和不变量}
 ```
 
 ## 依赖项（跨 spec）
 
 - `spec-00X-xxx`: {有向依赖与进入条件}
-- `architecture/{file}.md`: {本规格落地的架构章节}
-- `architecture/adrs/adr-YYYYMMDD-*.md`: {如本规格开始落地新架构决策，引用对应 ADR}
 
 ## Context from Dependencies
 

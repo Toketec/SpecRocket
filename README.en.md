@@ -238,7 +238,7 @@ The PM owns product design. One person fills both the developer and technical le
 │         │ Approve the spec or return it to Step 2.                            │
 ├─────────┼─────────────────────────────────────────────────────────────────────┤
 │ Step 4  │ AI implements the approved spec                                     │
-│         │ Inputs: approved requirements.md and plan.md                        │
+│         │ Documentation input: the four approved files for the current spec. │
 │         │ AI generates code and updates tasks.md.                             │
 │         │ Run applicable self-checks in check.md and record the results.       │
 ├─────────┼─────────────────────────────────────────────────────────────────────┤
@@ -250,6 +250,8 @@ The PM owns product design. One person fills both the developer and technical le
 ```
 
 `SPRINT-features.md` defines sprint goals, features, user flows, and business acceptance criteria. `business-flows.md` describes how the business process runs.
+
+**Spec as code.** Product, architecture, and sprint docs state their conclusions in place and link directly to authoritative details. Step 3 confirms that the four files contain the decisions needed to implement and verify the current spec. Step 4 follows those files.
 
 **The four spec files**
 
@@ -429,8 +431,8 @@ SpecRocket only requires an AI to: (1) read markdown files, (2) perform file ope
 Step 2: Dev drops sprint docs → into a fresh AI conversation (clean context)
        → Dev splits the work into frontend, backend, and service specs
        → AI writes the four files for each spec → PM + Dev/TL review
-Step 4: AI implements the approved requirements.md and plan.md with
-        required references, updates tasks.md and records self-checks in check.md
+Step 4: AI implements and verifies the current spec using its four approved files,
+        updates tasks.md and records self-checks in check.md
 ```
 
 The highest-numbered sprint is the current one. When a feature in the current sprint changes, update its docs and spec, then repeat Steps 2 and 3. If the feature is absent from the current sprint, create a new spec. Earlier sprints serve as references. Follow-up changes to their features become new requirements in the current sprint.

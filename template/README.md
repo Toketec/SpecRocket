@@ -2,7 +2,7 @@
 
 **项目骨架已就绪。** 从一个真实的使用场景出发，确定首个版本要为用户解决的问题。
 
-> **SpecRocket 框架版本**：5.2.0
+> **SpecRocket 框架版本**：5.2.1
 > · [SpecRocket 项目](https://github.com/Toketec/SpecRocket)
 
 <p align="center">
