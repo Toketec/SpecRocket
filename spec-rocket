@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # SpecRocket CLI — init / update / migrate
-# 规格驱动开发（SDD）框架的命令入口 (v5.2.1)
+# 规格驱动开发（SDD）框架的命令入口 (v5.2.2)
 # Usage:
 #   ./spec-rocket init [项目名]    # 初始化新项目（兼容 init.sh）
 #   ./spec-rocket update          # 更新当前 Skill checkout（标准安装器兜底）
@@ -11,7 +11,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VERSION="5.2.1"
+VERSION="5.2.2"
 TEMPLATE="$SCRIPT_DIR/template"
 
 # ---------- 颜色 ----------
@@ -519,16 +519,15 @@ cmd_migrate() {
       fi
     fi
   fi
-  # 补齐四份目录指引，包括冲刺模板留待合并时缺失的指引。
-  for guide in docs/README.md architecture/README.md \
-    sprints/_template/docs/README.md sprints/_template/specs/README.md; do
+  # 补齐项目级目录指引。
+  for guide in docs/README.md architecture/README.md sprints/README.md; do
     if [ ! -f "$guide" ] && [ -f "$TEMPLATE/$guide" ]; then
       mkdir -p "$(dirname "$guide")"
       cp "$TEMPLATE/$guide" "$guide"
       ok "    补齐: $guide"
     fi
   done
-  # README.md 承载项目业务信息；其余根目录规则入口按最新模板整文件同步。
+  # 补齐缺失或空的 README.md，并同步其余根目录规则入口。
   sync_template_root_guides() {
     local project_name source_file target_file tmp_file guide_diff
     if [ -f AGENTS.md ]; then
@@ -540,6 +539,16 @@ cmd_migrate() {
     fi
     [ "$project_name" = "{项目名}" ] && project_name=""
     [ -n "$project_name" ] || project_name=$(basename "$(pwd)")
+
+    if [ ! -L README.md ] && { [ ! -e README.md ] || { [ -f README.md ] && [ ! -s README.md ]; }; }; then
+      tmp_file=$(mktemp "${TMPDIR:-/tmp}/specrocket-readme.XXXXXX") || return 1
+      if ! { printf '# %s\n' "$project_name" && tail -n +2 "$TEMPLATE/README.md"; } > "$tmp_file" || ! mv "$tmp_file" README.md; then
+        rm -f "$tmp_file"
+        return 1
+      fi
+      REPORT_NEEDED=1
+      ok "    补齐: README.md（项目介绍模板）"
+    fi
 
     for source_file in "$TEMPLATE"/*.md; do
       [ -f "$source_file" ] || continue
@@ -583,7 +592,7 @@ cmd_migrate() {
     :
   else
     ROOT_GUIDES_PENDING=1
-    LEGACY_NOTES+=("模板根目录规范 Markdown 同步失败；README.md 作为项目业务文档保留")
+    LEGACY_NOTES+=("根目录模板文件同步失败；根据提示核对未完成的文件")
     REPORT_NEEDED=1
   fi
   # assets/ 骨架（v2.9 沿用）
@@ -852,7 +861,7 @@ cmd_migrate() {
         echo "- [ ] 已解决规则入口同步失败，并同步 template/ 根目录规范 Markdown"
         echo "- [ ] 已清除允许 \`assets/state/\` 的冲突表述"
       else
-        echo "- [x] template/ 根目录规范 Markdown 已同步；项目 \`README.md\` 已保留且由 AI 在重构时处理和美化"
+        echo "- [x] 根目录规则入口已同步；缺失或为空的项目 \`README.md\` 已从模板补齐，已有内容由 AI 原位更新"
       fi
       if [ "${#ROOT_GUIDE_DIFF_FILES[@]}" -gt 0 ]; then
         echo "- [ ] 核对下列规则入口待迁移内容，完成有效项目信息归位"

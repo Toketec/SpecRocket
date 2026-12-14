@@ -86,9 +86,9 @@ PM 按[产品文档的编辑顺序](docs/README.md#编辑顺序pm-角色必须�
 | 生成 HTML 原型模板 | ❌ 写技术方案 |
 | 检查 sprint 文档的完整性 | - |
 
-**PM 交付物**：项目级产品文档与冲刺文档，必存在的文件均须存在并有内容。详情见[项目级产品文档指引](docs/README.md)和[冲刺文档指引](sprints/_template/docs/README.md)，按各自的必填与占位规则准备。
+**PM 交付物**：项目级产品文档与冲刺文档，必存在的文件均须存在并有内容。详情见[项目级产品文档指引](docs/README.md)和[冲刺文档指引](sprints/README.md#sprint-docs-冲刺文档详解)，按各自的必填与占位规则准备。
 
-**进入 Step 2 的条件**是项目级和冲刺必备文档均已按[产品文档必填与占位规则](docs/README.md#必填与占位规则)和[冲刺文档存在与占位规则](sprints/_template/docs/README.md#存在与占位规则)就位，`SPRINT-features.md` 已明确冲刺目标、范围和业务验收条件，Dev/TL 已评审技术可行性，PM 与 Dev/TL 已确认适用的非功能需求可落地。
+**进入 Step 2 的条件**是项目级和冲刺必备文档均已按[产品文档必填与占位规则](docs/README.md#必填与占位规则)和[冲刺文档存在与占位规则](sprints/README.md#sprint-docs-存在与占位规则)就位，`SPRINT-features.md` 已明确冲刺目标、范围和业务验收条件，Dev/TL 已评审技术可行性，PM 与 Dev/TL 已确认适用的非功能需求可落地。
 
 ### 4.2 Step 2 — Dev+AI 独作（AI 主力）
 
@@ -107,9 +107,9 @@ PM 按[产品文档的编辑顺序](docs/README.md#编辑顺序pm-角色必须�
 |:----|:-----|
 | `architecture/*.md` | 更新受影响的当前架构事实 |
 | `architecture/adrs/adr-YYYYMMDD-*.md` | 必要时[起草 ADR](architecture/README.md#什么时候新增-adr)，通过 Step 3 后作为不可变历史记录 |
-| `sprints/sp-NNN-*/specs/spec-XXX-*/` | 按[规格四文件职责与模板入口](sprints/_template/specs/README.md#文件作用与说明)编写实现规格 |
+| `sprints/sp-NNN-*/specs/spec-XXX-*/` | 按[规格四文件职责与模板入口](sprints/README.md#spec-文件作用与说明)编写实现规格 |
 
-规格按[规格编写与拆分规则](sprints/_template/specs/README.md#规格编写与拆分)拆分与编写。涉及独立演进的共享边界（如跨服务、跨进程、跨语言、独立部署、对外调用、消息或文件交换、多消费方）时，在 Step 3 前明确生产方、消费方、`assets/interfaces/` 中的权威契约及兼容策略。局部接口在所属规格中定义。
+规格按[规格编写与拆分规则](sprints/README.md#spec-关系与实施规则)拆分与编写。涉及独立演进的共享边界（如跨服务、跨进程、跨语言、独立部署、对外调用、消息或文件交换、多消费方）时，在 Step 3 前明确生产方、消费方、`assets/interfaces/` 中的权威契约及兼容策略。局部接口在所属规格中定义。
 
 **Step 2 的产出物必须让规格可独立执行、可验证、可按顺序重建**。删除实现代码后，Agent 依次执行已冻结 spec，应能恢复功能、业务逻辑、数据行为与产品外观等价的阶段交付，不要求源码逐字一致。
 
@@ -164,7 +164,7 @@ Dev 发现边界 bug → AI 推荐修复 → Dev 确认。
 3. **不跳 step**: 没有经过 Step 3 评审的 spec，AI 不能进入 Step 4 编码
 4. **不改方案**: AI 编码中发现 spec 有问题 → 停，告诉 Dev 回 Step 2/3，不能边写边改
 5. **人机协作**：AI 可编辑项目文件，改动按[Step 4 的交付要求](#44-step-4--ai-按-spec-执行ai-编码)展示并交由用户提交。
-6. **跨 spec 依赖**：下游在本规格的 `requirements.md` 的 `Context from Dependencies` 中记录必要的上游契约摘要（≤15 行）。实现时通过摘要获取上游信息，涉及共享边界时还须按引用核对 `assets/interfaces/` 的当前权威契约。依赖方向、只读约束及收口责任见[跨规格依赖与收口](sprints/_template/specs/README.md#跨规格依赖与收口)。
+6. **跨 spec 依赖**：下游在本规格的 `requirements.md` 的 `Context from Dependencies` 中记录必要的上游契约摘要（≤15 行）。实现时通过摘要获取上游信息，涉及共享边界时还须按引用核对 `assets/interfaces/` 的当前权威契约。依赖方向、只读约束及收口责任见[跨规格依赖与收口](sprints/README.md#spec-跨规格依赖与收口)。
 7. **架构决策变更**：按[什么时候新增 ADR](architecture/README.md#什么时候新增-adr)处理。
 8. **禁止自动 git commit/push**: 先展示改动，等用户确认
 9. **禁止全局派生状态**: Agent 不得为了自身校验、变更检测、契约维护或其他内部需要，在项目内保存或跨文件复制 hash（哈希）、版本号、时间戳、指纹、摘要等派生信息，也不得因此修改与当前业务任务无关的文件。此类需求只在必要时换用其他方案解决。以避免产生大量没有实际业务价值的 diff，增加人工审核成本。
@@ -207,9 +207,9 @@ project-root/
 │   └── judge-qa.md            # 评委/投资人 Q&A（可选）
 │
 ├── sprints/                   # ★ 迭代层 — 每次迭代的完整容器（PM 产品设计 + Dev 技术规格）
+│   ├── README.md              # 冲刺文档与规格四文件指引
 │   ├── _template/             # sprint 模板（创建新 sprint 时 cp）
 │   │   ├── docs/              # ★ 冲刺产品文档（PM 产出）
-│   │   │   ├── README.md            # 冲刺文档指引
 │   │   │   ├── SPRINT-features.md    # 冲刺目标 + 功能清单 + 用户使用流程 + 业务验收条件
 │   │   │   ├── functional-overview.md # 本版本功能总览
 │   │   │   ├── user-scenarios.md     # 本版本用户旅程 + 用例
@@ -219,7 +219,6 @@ project-root/
 │   │   │       ├── prototypes.md     # 本版本页面结构/布局/内容/线框/文案
 │   │   │       └── prototype.html    # 可点击交互原型（纯演示）
 │   │   └── specs/             # ★ 本次迭代的规格库（Dev 产出）
-│   │       ├── README.md      # 冲刺规格指引
 │   │       ├── _template/     # 规格模板（cp 建新规格）
 │   │       │   ├── requirements.md  # 技术方案 + 边界 + 验收条件
 │   │       │   ├── plan.md          # 实现步骤 + 文件清单
@@ -269,8 +268,8 @@ project-root/
 | :--- | :--- | :--- |
 | `docs/` | **产品域** | 全版本通用的产品规划文档（概览/非功能/视觉/白皮书），见[产品文档指引](docs/README.md) |
 | `architecture/` | **架构域** | 维护三份当前架构文档，见[架构文档指引](architecture/README.md)。`adrs/` 保存已评审的架构决策并解释变更原因，见[什么时候新增 ADR](architecture/README.md#什么时候新增-adr) |
-| `sprints/sp-NNN-*/docs/` | **冲刺域** | PM 维护本次冲刺的产品设计、功能范围和业务验收条件，见[冲刺文档指引](sprints/_template/docs/README.md) |
-| `sprints/sp-NNN-*/specs/` | **规格域** | Dev 维护本次冲刺的技术规格，多个 spec 共同覆盖本次迭代的开发任务，见[冲刺规格指引](sprints/_template/specs/README.md) |
+| `sprints/sp-NNN-*/docs/` | **冲刺域** | PM 维护本次冲刺的产品设计、功能范围和业务验收条件，见[冲刺文档指引](sprints/README.md#sprint-docs-冲刺文档详解) |
+| `sprints/sp-NNN-*/specs/` | **规格域** | Dev 维护本次冲刺的技术规格，多个 spec 共同覆盖本次迭代的开发任务，见[冲刺规格指引](sprints/README.md#spec-规格文档详解) |
 | `apps/` `businesses/` `tools/` | **实现域** | 以代码为主（前端/客户端、后端服务、辅助工具；可只含配置与镜像构建），不再携带规格。规格统一在迭代容器内。**三者的归类见下方判定规则** |
 | `assets/` | **运营资产** | [运营资产分类与归位规则](assets/README.md) |
 
@@ -317,7 +316,7 @@ project-root/
 ## 七、文档与契约维护边界
 
 - 产品、当前架构、冲刺、计划和需求文档只描述当前有效的设计、约束与实现，不维护“最近变更”“最后更新”、修订历史或文档生命周期状态；历史由 Git 提供。`architecture/adrs/` 是唯一的架构决策历史例外。
-- 项目整体的粗粒度功能进度只维护在根目录 `README.md`，不描述实现细节。
+- 根 `README.md` 保留页首排版、徽章、导航，以及「快速开始」「目录结构」「技术栈」「团队」「项目进度」的标题、顺序和基本排版。内部按项目事实更新内容，可增加子节或真实演示。项目整体的粗粒度功能进度只在「项目进度」维护，不描述实现细节。
 - 规格中的 `tasks.md` 与 `check.md` 必须维护任务、自检和人工验收状态，这是规格执行闭环的一部分。
 - 业务实体状态、UI 状态机和兼容性版本要求属于设计事实，不属于项目进度状态，应在对应设计中正常维护。
 - `assets/interfaces/` 中的公共契约属于代码实现的一部分，每个接口只保留一份当前有效的权威定义，并与实现同步修改；不按日期或修订号复制历史契约。

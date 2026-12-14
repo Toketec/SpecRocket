@@ -150,7 +150,7 @@ git clone https://github.com/Toketec/SpecRocket.git
 cd "我的项目"
 ```
 
-完成后项目骨架已就位，根目录 `README.md` 会直接显示项目采用的 SpecRocket 框架版本，供人和 AI 查看及后续兼容迁移使用；然后可手动编辑 `docs/product-overview.md` 开始写产品文档。
+项目骨架包含一份从 [README 模板](template/README.md) 生成的根 README，含统一的页首、导航、五个基本章节和 SpecRocket 框架版本。后续按原版式填写项目内容，可补充子节或真实演示。可先编辑 `docs/product-overview.md` 开始写产品文档。
 
 > 省略项目名时，脚本会先询问。两种方式都在当前目录下创建同名项目，父目录可以已有内容。已有项目使用 `migrate`。
 
@@ -209,7 +209,7 @@ cd "我的项目"
 |:----|:-----|:-----|:---------|
 | `init` | 在当前目录下创建同名项目并初始化 Git，省略参数时先询问项目名 | 取决于是否需要输入项目名 | 📟 手动 / 🤖 斜杠命令 |
 | `brainstorm` | 引导式填写产品文档 → 创建 sprint，并在完成后完善项目 README | 💬 5 问 | 🤖 AI 斜杠命令 |
-| `migrate` | 项目重构：介入 → 理解 → 保持 → 重构（不区分是否 SpecRocket 项目，保持原有设计不变，重构到最新模板结构，零残留，并按需新建或美化项目 README） | 🔄 不碰代码 | 🤖 AI 斜杠命令 |
+| `migrate` | 项目重构：介入 → 理解 → 保持 → 重构（不区分是否 SpecRocket 项目，保持原有设计不变，重构到最新模板结构，零残留，并从模板补齐缺失或为空的 README，原位更新已有内容，可补充子节或真实演示以及适度美化） | 🔄 不碰代码 | 🤖 AI 斜杠命令 |
 | `preview` | 生成项目全貌预览页 | 👁️ 即时 | 🤖 AI 斜杠命令 |
 | `update` | 当前 Agent 使用自身标准安装方式重新安装完整 SpecRocket Skill | ⚡ 即时 | 🤖 斜杠命令 |
 
@@ -274,7 +274,7 @@ SpecRocket/
 │   ├── AGENTS.md              ← AI 协作规则
 │   ├── CLAUDE.md              ← Claude Code 入口（引用 AGENTS.md）
 │   ├── docs/                  ← 产品文档指引与四份项目级产品文档模板，有README 指引
-│   ├── sprints/_template/     ← 冲刺容器（docs/ 与 specs/ 各有 README 指引）
+│   ├── sprints/              ← README.md 说明冲刺文档与规格四文件，_template/ 提供冲刺骨架
 │   ├── architecture/          ← README 指引、三份当前架构文档与 adrs/ 决策历史
 │   ├── assets/                ← 运营资产模板（interfaces/standards/manuals/archive）
 │   ├── apps/businesses/tools/ ← 实现域模板（可用代码、配置或镜像，规格在冲刺内）

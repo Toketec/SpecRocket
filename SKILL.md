@@ -3,7 +3,7 @@ name: spec-rocket
 description: "斜杠命令 /spec-rocket — 规格驱动开发（SDD）框架。子命令：init, brainstorm, migrate, preview, update。"
 license: MIT
 metadata:
-  version: "5.2.1"
+  version: "5.2.2"
 ---
 
 # `/spec-rocket` — SpecRocket 项目引导命令
@@ -27,7 +27,7 @@ SpecRocket/                      ← 本仓库
 │   ├── AGENTS.md               ← AI 协作规则
 │   ├── CLAUDE.md               ← Claude Code 入口（引用 AGENTS.md）
 │   ├── docs/                   ← 产品文档指引与四份项目级产品文档模板，有README 指引
-│   ├── sprints/_template/      ← 冲刺容器（docs/ 与 specs/ 各有 README 指引）
+│   ├── sprints/                ← README.md 说明冲刺文档与规格四文件，_template/ 提供冲刺骨架
 │   ├── architecture/           ← README 指引、三份当前架构文档与 adrs/ 决策历史
 │   ├── assets/                 ← 运营资产模板（interfaces/standards/manuals/archive）
 │   ├── apps/businesses/tools/  ← 实现域模板（可用代码、配置或镜像，规格在冲刺内）
@@ -52,7 +52,7 @@ SpecRocket/                      ← 本仓库
 
 ## 斜杠命令
 
-新建或更新根目录 `README.md` 时，框架版本与项目链接使用同一引用段落。第一行写 `> **SpecRocket 框架版本**：版本号`，紧接一行 `> · [SpecRocket 项目](https://github.com/Toketec/SpecRocket)`，供迁移 CLI 直接读取版本号。
+项目根 `README.md` 以本 Skill 同目录的 `template/README.md` 为底稿。保留页首排版、徽章、导航，以及「快速开始」「目录结构」「技术栈」「团队」「项目进度」的标题、顺序和基本排版。按项目事实填写内容，可补充子节、真实演示或适度美化。框架版本与项目链接使用同一引用段落。第一行写 `> **SpecRocket 框架版本**：版本号`，紧接一行 `> · [SpecRocket 项目](https://github.com/Toketec/SpecRocket)`，供迁移 CLI 直接读取版本号。
 
 全部命令在 AI 对话中以 `/spec-rocket` 开头：
 
@@ -156,11 +156,11 @@ SpecRocket/                      ← 本仓库
    |:--|:-----|:---------|
    | 5 | 第一个版本准备发布哪些功能？给这个版本取一个简短名称。 | 创建 `sprints/sp-001-冲刺名/` 从 _template |
 
-   复制完整冲刺模板，按冲刺 `docs/README.md` 准备产品设计。`SPRINT-features.md` 记录冲刺目标、范围、功能清单、用户使用流程和业务验收条件，以 `F-001` 形式编号，并与场景、优先级保持一致。`user-scenarios.md` 记录用户旅程和用例，`business-flows.md` 记录业务执行流程。本冲刺无新增或受影响的场景、流程时，对应文件可写一行说明并引用沿用的设计。目标或范围待确认时，`SPRINT-features.md` 可暂时占位。功能达到 5 项时建议写 `functional-overview.md` 作为索引，UML 按需绘制，客户端项目建议提供设计说明和交互原型。
+   复制完整冲刺模板，按 `sprints/README.md` 的「Sprint-Docs 冲刺文档详解」准备产品设计。`SPRINT-features.md` 记录冲刺目标、范围、功能清单、用户使用流程和业务验收条件，以 `F-001` 形式编号，并与场景、优先级保持一致。`user-scenarios.md` 记录用户旅程和用例，`business-flows.md` 记录业务执行流程。本冲刺无新增或受影响的场景、流程时，对应文件可写一行说明并引用沿用的设计。目标或范围待确认时，`SPRINT-features.md` 可暂时占位。功能达到 5 项时建议写 `functional-overview.md` 作为索引，UML 按需绘制，客户端项目建议提供设计说明和交互原型。
 
    进入开发流程 Step 2 前，项目级及冲刺必备文档须就位，`SPRINT-features.md` 须明确目标、范围和业务验收条件，Dev/TL 须完成技术可行性评审，PM 与 Dev/TL 须确认适用的非功能需求可落地。
 
-7. 复用用户在前五阶段已明确的产品定位、目标用户、核心场景和首个冲刺计划，完善根目录 `README.md`。简明介绍项目价值和关键能力，区分已可用能力与计划，并保留有效的上手命令和链接。README 缺失时参考模板新建。将 README 与 5 组文件一起展示给用户确认。
+7. 复用用户在前五阶段已明确的产品定位、目标用户、核心场景和首个冲刺计划，完善根目录 `README.md`。简明介绍项目价值和关键能力，区分已可用能力与计划，并保留有效的上手命令和链接。README 缺失或为空时，从 `template/README.md` 复制完整底稿并填入项目名。按模板版式填写内容。将 README 与 5 组文件一起展示给用户确认。
 8. 问："还要补充什么？直接告诉我改哪里"
 
 ---
@@ -230,7 +230,7 @@ SpecRocket/                      ← 本仓库
 - **扫描根目录非规范项**：报告待归位项。实现模块按服务对象和交付形态归类，配置随所属项目存放，运营资产进入 `assets/` 对应目录。检测到 `assets/README.md` 或 `architecture/runtime.md` 仍引用旧配置目录时，在迁移报告中逐份列出。
 - **目录归类体检**：按构建产物与依赖证据扫描 `apps/` `businesses/` `tools/` 下的每个模块，把疑似误归类写入报告「目录归类证据矩阵」；只报告，不自动移动目录
 - **定向检查旧版框架状态**：只检查 `assets/state/`、旧规则入口及其他明确的 SpecRocket 历史结构，不按 hash、版本号、时间戳等关键词扫描项目源码、依赖、配置或普通业务文档
-- **同步项目级规则入口**：`migrate` 在整文件替换根目录规范 Markdown（当前为 `AGENTS.md`、`CLAUDE.md`）前，先比较旧文件与最新模板，将差异写入临时的 `MIGRATION-REPORT.md`；不复制 `.legacy` 副本，不依赖 Git。项目名沿用现有值，根目录 `README.md` 不覆盖且交给 AI 在重构时处理和美化
+- **同步项目级规则入口**：`migrate` 在整文件替换根目录规范 Markdown（当前为 `AGENTS.md`、`CLAUDE.md`）前，先比较旧文件与最新模板，将差异写入临时的 `MIGRATION-REPORT.md`；不复制 `.legacy` 副本，不依赖 Git。项目名沿用现有值，根目录 `README.md` 缺失或为空时由脚本从模板补齐，有内容时由 AI 原位更新和适度美化
 - 生成 `MIGRATION-REPORT.md`
 
 **第 2 步：理解（AI 执行）**
@@ -283,7 +283,7 @@ AI 在动手前先读项目——**理解是保持的前提，不知道原有设
 
 **第 4 步：重构（脚本 + AI）**
 
-- **补齐新骨架**（只添加不存在的文件，不覆盖已有业务内容）：`AGENTS.md`、`.gitignore`、`docs/*`、`architecture/{architecture,data-model,runtime}.md`、`architecture/adrs/_template.md`、最新版 `sprints/_template/`、`apps|businesses|tools/` `.gitkeep`、`assets/`、骨架中缺失的 `README.md`。
+- **补齐新骨架**：补齐缺失的 `AGENTS.md`、`.gitignore`、`docs/*`、`architecture/*`、`sprints/README.md`、`apps|businesses|tools/` 下的 `.gitkeep` 和 `assets/` 骨架文件，保留已有业务内容。
 - **归位实现模块**：把根目录或非规范位置的实现模块，按「目录归类判定」节归入 `apps/` / `businesses/` / `tools/`（**证据优先，禁止按名称**）；每个子目录直接放一个项目，沿用其框架结构或配置与镜像构建结构；移动后同步更新构建脚本、部署编排、CI 与文档中的路径。把旧 `assets/configs/` 或根目录 `config/` 的配置按引用关系并入所属项目，并同步配置路径和引用。按报告更新 `assets/README.md` 和 `architecture/runtime.md` 中的旧指引，保留有效的项目专属内容。
 - **整理运营资产**：按四类目录归位；根目录旧 `archive/` 和 `assets/archive/` 有同名内容时，保留各版本至确认去向后再合并。
 - **收敛当前架构**：结合代码、数据迁移、部署配置和旧 ADR，填写三份当前文档并删除模板占位。三份文档必须共同构成当前架构 SSOT，而不是 ADR 索引、执行摘要或链接集合：
@@ -296,11 +296,11 @@ AI 在动手前先读项目——**理解是保持的前提，不知道原有设
 - **工具由用户决定**：契约/模型检查、生成、Mock 或可视化工具不是 migrate 默认产物。AI 说明价值、成本和适用边界；用户选择建设后，在 `tools/` 中另建正常 spec 推进，拒绝建设不影响迁移完成。
 - **控制重复**：当前架构可以引用 SQL、公共契约和配置作为精确定义，但必须在正文写清它们代表的领域含义、约束和运行行为；无需复制字段全集、接口全文或操作步骤。
 - **处理旧版框架状态**：检查迁移报告中的规则入口替换差异，并只对 `assets/state/` 中明确存在的内容逐项判断用途。必要业务信息归位，其余删除；禁止扩展为全仓关键词扫描。
-- **同步文档编写规则**：按最新版模板把正文写清、引用直达的规则合并到现有项目产品、架构及冲刺文档指引和规格指引，保留项目专属内容。待实施规格按四文件独立可执行的要求补齐已经明确的实现和验收事实，仍需决策的内容交 Step 2/3 处理。
-- **升级规格模板**：旧 `_template` 不同则先保留为 `.legacy-v3`，安装最新版后由 AI 核对清理
+- **同步文档编写规则**：按最新版模板把正文写清、引用直达的规则同步到 `docs/README.md`、`architecture/README.md` 和 `sprints/README.md`。保留项目专属内容及已有冲刺和规格中的 README。待实施规格按四文件独立可执行的要求补齐已经明确的实现和验收事实，仍需决策的内容交 Step 2/3 处理。
+- **升级冲刺模板**：旧 `sprints/_template/` 与最新版不同时，先备份再升级。已有备份时，按脚本提示核对并合并项目专属内容。
 - **已有 sprint 补齐**：`prototypes/prototypes.md` 缺失时从模板复制（UI 设计文档）
 - **收敛游离文档**：按映射表归入对应 sprint docs/ 或 assets/
-- **整理项目 README**：依据现有文档、代码和配置，写清项目用途、已可用能力和上手方式。根目录 `README.md` 缺失或为空时，参考模板新建。有内容时原位美化，优先改善开头、导航和快速开始，保留有效的安装命令、示例、署名和链接，并更新因迁移而变化的路径。结构已经符合规范时，仍按项目现状处理 README。
+- **整理项目 README**：依据现有文档、代码和配置，写清项目用途、已可用能力和上手方式。在脚本补齐的底稿内填写内容，或原位更新已有 README。保留有效的安装命令、示例、署名和链接，更新因迁移变化的路径，并按需补充子节、真实演示或适度美化。维护模板生成的 README 时，保留模板的页首和五个基本章节。
 
 **第 5 步：验收（AI 执行）**
 - **独立阅读门禁**：假设读者不能打开 `architecture/adrs/`，仅凭三份当前架构文档，应能回答“系统负责什么、模块如何协作、核心数据如何流转和演进、系统如何部署运行、失败后如何恢复”。任一问题仍需翻 ADR 才能回答，迁移不得完成。

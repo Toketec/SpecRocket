@@ -1,6 +1,6 @@
 # SSOT — 规格驱动开发规范手册
 
-> **版本**: 5.2.1
+> **版本**: 5.2.2
 > **用途**: 本文档是 SSOT（Single Source of Truth）规格驱动开发的完整规范。每个团队成员在加入时应阅读一次。
 > **AI 协作入口**: `AGENTS.md`（AI 读取的浓缩版，位于根目录）
 > **核心理念**: 一次冲刺 = 一个完整容器（PM 产品设计 + Dev 技术规格）。`architecture/` 维护三份当前架构事实，`architecture/adrs/` 只保存低频、不可变的架构决策历史；spec 是可执行的小迭代，记录当前架构在本阶段实现到什么程度。
@@ -51,9 +51,9 @@ project-root/
 │   └── judge-qa.md                   # ✦ 评委/投资人 Q&A（可选）
 │
 ├── sprints/                          # ★ 迭代层 — 每次迭代的完整容器
+│   ├── README.md                     #   冲刺文档与规格四文件指引
 │   ├── _template/                    # ★ sprint 模板（创建新 sprint 时 cp）
 │   │   ├── docs/                     # ★ 冲刺产品文档（PM 产出）
-│   │   │   ├── README.md             #   冲刺文档指引
 │   │   │   ├── SPRINT-features.md    #   冲刺目标 + 功能清单 + 用户使用流程 + 业务验收条件
 │   │   │   ├── functional-overview.md #   冲刺功能需求索引（可选）
 │   │   │   ├── user-scenarios.md     #   本版本用户旅程 + 用例
@@ -63,7 +63,6 @@ project-root/
 │   │   │       ├── prototypes.md     #   本版本页面结构/布局/内容/线框/文案
 │   │   │       └── prototype.html    #   可点击交互原型（纯演示）
 │   │   └── specs/                    # ★ 本次迭代的规格库（Dev 产出）
-│   │       ├── README.md             #   规格文档指引
 │   │       ├── _template/            #   规格模板（cp 建新规格）
 │   │       │   ├── requirements.md   #   架构基线 + 阶段边界 + 局部方案 + 验收条件
 │   │       │   ├── plan.md           #   实现步骤 + 文件清单
@@ -124,7 +123,7 @@ project-root/
 
 > **关键约束**: `docs/` 根目录不存放版本迭代型文档（如场景、流程、图表、原型）。迭代型产品文档必须随版本放入 `sprints/sp-NNN-*/docs/`，技术规格放入同 sprint 的 `specs/`。一个冲刺一个完整容器。
 
-模板的 `AGENTS.md` 定义角色、五步流程和执行门禁，各目录的 `README.md` 说明所属文档的职责与编写规则。冲刺的两份目录指引随冲刺模板复制。
+模板的 `AGENTS.md` 定义角色、五步流程和执行门禁，各目录的 `README.md` 说明所属文档的职责与编写规则。`sprints/README.md` 统一说明冲刺文档与规格四文件的编写规则。
 
 ---
 
@@ -425,7 +424,6 @@ sprints/sp-NNN-冲刺名/docs/prototypes/
 ```
 sprints/sp-NNN-冲刺名/
 ├── docs/                           # PM 产品设计
-│   ├── README.md                   # 冲刺文档指引
 │   ├── SPRINT-features.md          # 冲刺目标 + 功能清单 + 用户使用流程 + 业务验收条件
 │   ├── functional-overview.md     # 冲刺功能需求索引（可选）
 │   ├── user-scenarios.md           # 本版本用户旅程总览 + 用例清单
@@ -435,7 +433,6 @@ sprints/sp-NNN-冲刺名/
 │       ├── prototypes.md           # 本版本 UI 设计（页面结构/布局/内容/线框/文案）
 │       └── prototype.html          # 本版本可交互 HTML 原型（纯演示）
 └── specs/                          # Dev 技术规格（多个 spec 共同促成本次迭代）
-    ├── README.md                   # 规格文档指引
     ├── _template/                  # 规格模板（cp 建新规格）
     └── spec-001-前端xxx/           # 具体规格
         ├── requirements.md
@@ -491,7 +488,7 @@ cargo new tools/backup-tool                                          # 工具（
 
 在 `architecture/runtime.md` 定义项目的配置项和环境变量。开发时，在所属项目内，按框架的配置路径提供 `.example` 样板，例如 `.env.example` 或 `application.yml.example`。试运行或部署到生产环境时，复制为 `.env`、`application.yml` 等框架读取的文件名，再填入对应环境的配置值。
 
-#### 4.3.1 归类判定：`apps/` / `businesses/` / `tools/`（v5.2.1）
+#### 4.3.1 归类判定：`apps/` / `businesses/` / `tools/`（v5.2.2）
 
 > **归类只由「服务对象 + 交付形态」决定，与目录名、仓库名、项目名、组件名字无关。**
 > 名称里出现「工具 / tool / util / helper / script / 脚本」**不构成**进入 `tools/` 的理由；出现「app / client / web」**也不构成**进入 `apps/` 的理由。
@@ -590,7 +587,6 @@ cp architecture/adrs/_template.md "architecture/adrs/adr-$(date +%Y%m%d)-决策�
 
 ```
 sprints/sp-NNN-冲刺名/specs/
-├── README.md                         # 规格文档指引
 ├── _template/                       # 规格模板（cp 建新规格）
 │   ├── requirements.md
 │   ├── plan.md
@@ -637,7 +633,7 @@ A spec 想确认依赖方 B 的接口格式，直接在 A 的 `requirements.md` 
 - 项目产品、架构和冲刺文档在正文就地写明当前结论、适用条件和关键影响。保留有助于定位精确定义或证据的引用，项目内用相对链接直达权威章节或文件，避免通过索引或中间文档层层转引。
 - 产品、当前架构、冲刺、计划和需求文档只描述当前有效的设计、约束与实现，不维护“最近变更”“最后更新”、修订历史或文档生命周期状态；历史由 Git 提供。`architecture/adrs/` 是唯一的架构决策历史例外。
 - 项目整体的粗粒度功能进度只维护在根目录 `README.md`，不描述实现细节。
-- `brainstorm` 复用用户已明确的产品定位、使用场景和首个冲刺计划完善根目录 `README.md`，区分已可用与计划中的能力。
+- `init` 用 `template/README.md` 生成项目根 README。`brainstorm` 依据项目事实填充产品介绍与上手方式，区分已可用和计划中的能力。维护模板生成的 README 时保留页首排版、导航和五个基本章节的标题与顺序，可扩展子节或加入真实演示。
 - 规格中的 `tasks.md` 与 `check.md` 必须维护任务、自检和人工验收状态，这是规格执行闭环的一部分。
 - 业务实体状态、UI 状态机和兼容性版本要求属于设计事实，不属于项目进度状态，应在对应设计中正常维护。
 - `assets/interfaces/` 中的公共契约属于代码实现的一部分，每个接口只保留一份当前有效的权威定义，并与实现同步修改；不按日期或修订号复制历史契约。
@@ -653,11 +649,11 @@ A spec 想确认依赖方 B 的接口格式，直接在 A 的 `requirements.md` 
 
 > **不区分项目是否 SpecRocket 基础**。执行 `./spec-rocket migrate` 时：脚本只扫描 SpecRocket 框架目录、历史规则入口和已知旧结构（①），不按版本号、hash、日期等关键词全仓扫描源码、依赖、配置或普通业务文档；AI 再理解项目现状与设计意图（②），保持原有设计不变（③），补齐骨架、迁移旧结构、收敛游离文档到最新模板标准（④⑤）。
 >
-> 补齐骨架时，脚本从模板补齐缺失的 `docs/README.md`、`architecture/README.md`、`sprints/_template/docs/README.md` 和 `sprints/_template/specs/README.md`。冲刺模板待合并时，其中缺失的目录指引也会补齐。
+> 补齐骨架时，脚本从模板补齐缺失的 `docs/README.md`、`architecture/README.md` 和 `sprints/README.md`，并保留已有冲刺和规格中的 README。
 >
 > 重构时，AI 将最新版文档引用规则合并到现有目录指引，保留项目专属内容。待实施规格补齐已有的实现与验收事实，需要决策的部分交 Step 2/3 处理。
 >
-> 重构时，AI 根据项目现状新建或美化根目录 `README.md`。保留有效的介绍、上手说明和项目链接，并更新因迁移而变化的路径。
+> 根目录 `README.md` 缺失或为空时，迁移脚本从同一模板补齐。AI 根据项目现状填写底稿，或在已有 README 中更新介绍、上手说明及迁移后变化的链接，保留有效内容，并适度美化。
 >
 > 内容按以下优先级处理：
 > 1. **转移**：能确定归属的，直接移动并重命名（如 sprint 文档 → 新 sprint 容器）

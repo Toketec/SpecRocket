@@ -150,7 +150,7 @@ cd "my-project"
 
 The project skeleton is ready. You can edit `docs/product-overview.md` to start writing product docs.
 
-The generated project's root `README.md` visibly records its adopted SpecRocket version for people, AI agents, and future compatible migrations.
+The project’s root README is generated from the [shared template](template/README.md), with a consistent header, navigation, five core sections, and the SpecRocket version. Fill in project details within that layout. You can add subsections or real demos as needed.
 
 > Omit the argument to enter a project name at the prompt. Both forms create a new subdirectory with that name in the current directory, which can already contain files or folders. Use `migrate` for an existing project.
 
@@ -209,7 +209,7 @@ You: Enter ~/projects/legacy-app
 |:--------|:-------------|:---------|:----------|
 | `init` | Create a project subdirectory with the project name and initialize Git. If you omit the name, the command asks for it first | Depends on whether a name is supplied | 📟 Manual / 🤖 Slash command |
 | `brainstorm` | Guided product doc → sprint creation, then refine the project README | 💬 5 questions | 🤖 AI slash command |
-| `migrate` | Start migration, understand the project, preserve its design, and rebuild it using the latest template structure. Works with any project, removes leftover legacy structure, and creates or refines the project README as needed | 🔄 Leaves source code intact | 🤖 AI slash command |
+| `migrate` | Start migration, understand the project, preserve its design, and rebuild it using the latest template structure. Works with any project, removes leftover legacy structure, and fills in a missing or empty README from the template. Update existing README content in place, with optional subsections, real demos, and modest visual refinements | 🔄 Leaves source code intact | 🤖 AI slash command |
 | `preview` | Generate full project overview page | 👁️ Instant | 🤖 AI slash command |
 | `update` | Reinstall the complete SpecRocket Skill through the current agent's standard installation process | ⚡ Instant | 🤖 Slash command |
 
@@ -281,7 +281,7 @@ SpecRocket/
 │   ├── AGENTS.md              ← AI collaboration rules
 │   ├── CLAUDE.md              ← Claude Code entry (references AGENTS.md)
 │   ├── docs/                  ← Writing guide and four project-level product document templates，with README guides
-│   ├── sprints/_template/     ← Sprint container, with README guides in docs/ and specs/
+│   ├── sprints/              ← README.md guides sprint docs and spec files, _template/ provides the sprint skeleton
 │   ├── architecture/          ← README guide, three current architecture docs, and ADR history
 │   ├── assets/                ← Operations assets (interfaces/standards/manuals/archive)
 │   ├── apps/businesses/tools/ ← Implementation domains (code, configuration, or images; specs live in sprints)
