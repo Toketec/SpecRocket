@@ -1,6 +1,6 @@
 # SSOT — 规格驱动开发规范手册
 
-> **版本**: 5.3.0
+> **版本**: 5.3.1
 > **用途**: 本文档是 SSOT（Single Source of Truth）规格驱动开发的完整规范。每个团队成员在加入时应阅读一次。
 > **AI 协作入口**: `AGENTS.md`（AI 读取的浓缩版，位于根目录）
 > **核心理念**: 一次冲刺 = 一个完整容器（PM 产品设计 + Dev 技术规格）。`architecture/` 维护三份当前架构事实，`architecture/adrs/` 只保存低频、不可变的架构决策历史；spec 是可执行的小迭代，记录当前架构在本阶段实现到什么程度。
@@ -647,13 +647,14 @@ A spec 想确认依赖方 B 的接口格式，直接在 A 的 `requirements.md` 
 
 `./spec-rocket migrate` 由脚本自动判定两态，不询问用户：命中 SpecRocket 项目识别表（覆盖 2.0.0 至今全部骨架特征）→ 升级；未命中（含完全脱离骨架的项目）→ 重构。
 
+升级和重构期间，`.gitignore` 由项目自行维护。`init` 随模板提供初始文件。
+
 ### 升级流程（SpecRocket 项目）
 
 - 目标：对齐最新模板骨架，不重写历史内容。
 - 规格四文件冻结：`sprints/*/specs/*/{requirements,plan,tasks,check}.md` 逐字节不改（sha256 门禁），不补阶段语义。
 - A 框架文件整文件以最新模板为准（占位符实例化）；B 内容文档缺失补齐，已存在则做章节大纲对齐（一致不动），大纲不一致出工单交 AI 收敛；C 冻结 / 项目内容不改（仅路径映射搬迁与引用路径同步）；D 废弃骨架删除或归档 `assets/archive/legacy-migration/`。
 - 流程：脚本 apply → AI 仅处理章节对齐工单与旧入口差异行归位（根 `README.md` 不在工单中：已存在时只确保框架版本信息块、不改写内容；缺失或为空时由脚本从模板复刻）→ 再次运行同一命令验收收尾（临时产物由脚本清理）。
-- 路径映射：`docs/sprints/sprint-NNN_*` → `sprints/sp-NNN-*`；模块 `SPEC-*` → 冲刺 `specs/spec-*`；`ADR/ADR-NNN_*` → `architecture/adrs/adr-*`；3.x `adrs/adr-*/` 归档。
 - 详细红线与验收门见 `SKILL.md`「升级」一节。
 
 ### 重构流程（介入 → 理解 → 保持 → 重构）
@@ -676,20 +677,21 @@ A spec 想确认依赖方 B 的接口格式，直接在 A 的 `requirements.md` 
 
 ### 旧 → 新映射表
 
-| 旧结构 | 新结构（v4.0） | 策略 |
+| 旧结构 | 新结构或去向 | 适用分支与处理方式 |
 |:--|:--|:--|
-| `docs/sprints/sprint-001_xxx/` 下 6 文档+原型 | `sprints/sp-001-xxx/docs/` | 转移（重命名 + 改路径） |
-| `{apps\|businesses\|tools}/*/specs/SPEC-{APP\|BIZ\|TOOL}-NNN_xxx/` | `sprints/sp-NNN-xxx/specs/spec-NNN-xxx/`（按 spec 头部「基于冲刺」字段或 AI 判断归入对应冲刺） | 转移 + 重新编号 |
-| `ADR/ADR-NNN_xxx.md`（≤ v2.x） | `architecture/adrs/adr-YYYYMMDD-xxx.md` | 转移为单文件历史决策；AI 补齐决策语义，并把当前有效结果写入 `architecture/*.md` |
-| `adrs/adr-*/` 三文件目录（v3.x） | `architecture/adrs/adr-*.legacy/` | 脚本完整保留；AI 提炼单文件 ADR、收敛当前架构，确认无遗漏后删除 `.legacy/` |
-| 旧 spec 缺少“架构落地边界” | 原规格内补齐架构基线、进入/退出状态、实现程度、临时实现与收口责任 | 脚本只报告，AI 依据代码、上下游规格和验收事实补齐；已完成规格不得改写历史交付边界 |
+| `docs/sprints/sprint-NNN_xxx/` | `sprints/sp-NNN-xxx/` | 升级。冲刺文档和原型移入 `docs/`，已有规格移入 `specs/`。 |
+| `{apps\|businesses\|tools}/*/specs/SPEC-{APP\|BIZ\|TOOL}-NNN_xxx/` | `sprints/sp-NNN-xxx/specs/spec-NNN-xxx/` | 升级。脚本按 `requirements.md` 的「基于冲刺」定位并移动规格。无法解析、对应冲刺不存在或目标规格已存在时，报告阻断项并留在原位。 |
+| `ADR/ADR-NNN_xxx.md`（≤ v2.x） | `architecture/adrs/adr-YYYYMMDD-xxx.md` | 两个分支均可迁移为单文件历史决策。重构时，AI 补齐决策语义并把当前有效结果写入 `architecture/*.md`。 |
+| 旧 `adrs/adr-*/` 目录 | 升级归档至 `assets/archive/legacy-migration/adrs/`。重构中识别到的目录暂存为 `architecture/adrs/adr-*.legacy/`。 | 升级时脚本整体归档。重构时 AI 提炼单文件 ADR、收敛当前架构，确认内容归位后移除 `.legacy/`。 |
+| 旧规格缺少「架构落地边界」 | 原规格 | 升级时冻结既有规格四文件。重构时，AI 按代码、上下游规格和验收事实为待实施规格补齐架构基线、进入和退出状态、实现程度、临时实现与收口责任。历史交付边界按原记录保留。 |
 | 旧 `AGENTS.md` / `CLAUDE.md` 与最新版模板不同 | 先将新旧差异写入临时的 `MIGRATION-REPORT.md`，再按最新版模板整文件替换，不生成 `.legacy` 副本 | 检查报告中被删除的内容：已在其他权威文档存在、已失效或属于旧框架的内容保持删除；仍有效且仅存于旧入口的项目信息归入对应权威位置 |
 | 无法归类的游离文档 | 冲刺设计归对应 sprint `docs/`，运营或参考文档归 `assets/manuals/`，有保留价值的历史资料以及无法归类的归 `assets/archive/` | 收敛 → 保留 → 删 |
 | `visual-design.md` 中混入的业务设计（页面/布局/内容/线框） | `sprints/sp-NNN-*/docs/prototypes/prototypes.md`（无对应冲刺 → 最近冲刺或 `assets/archive/`） | AI 转移，`visual-design.md` 只留审美边界 |
 | 根目录或非规范位置的实现模块 | 按服务对象和交付形态归入 `apps/`、`businesses/` 或 `tools/` | 脚本报告位置，AI 核对归类并同步引用路径 |
 | 旧 `assets/configs/` 或根目录 `config/` | 按引用关系并入 `apps/`、`businesses/` 或 `tools/` 中的所属项目 | 脚本报告旧目录以及两份指引中的旧路径。AI 核对归属并同步引用，更新 `assets/README.md` 和 `architecture/runtime.md` 的旧规则 |
-| 根目录旧 `archive/`、`ssot-convention*.md` 和旧框架默认 MIT 许可证 | `assets/archive/` | 脚本归档。遇到同名项时保留两份并报告，由 AI 核对后处理。自定义许可证保留原位 |
-| `docs/sprints/sprint-000_initial/`、`docs/sprints/_template/` | 保留待核对；项目专属基线归入对应冲刺 | 核对内容，确认仅含模板或已完成转移后删除 |
+| 根目录旧 `archive/` | `assets/archive/` | 升级时脚本合并目录并报告同名冲突。重构时按目标路径归位，并核对同名内容。 |
+| 根目录 `ssot-convention*.md` 和旧框架默认 MIT 许可证 | `assets/archive/legacy-migration/` | 升级。脚本归档历史文件，自定义许可证由项目维护。 |
+| `docs/sprints/sprint-000_initial/`、`docs/sprints/_template/` | 初始冲刺归档至 `assets/archive/legacy-migration/docs-sprints/` | 升级。脚本整体归档初始冲刺，清理旧冲刺模板。 |
 
 > 脚本完成可确定的结构迁移；AI 必须按 `MIGRATION-REPORT.md` 的架构证据矩阵，把每份旧 ADR/架构资料分类为“当前有效、纯历史、混合”，并将当前有效事实映射到三份当前架构的具体章节。根目录规则入口按最新模板整文件替换前，脚本将新旧差异写入迁移报告；AI 核对其中的删除内容，已在其他权威文档存在、已失效或属于旧框架的保持删除，仍有效且仅存于旧入口的项目信息归入对应权威位置。同时逐项审计跨服务、进程、语言、独立部署、外部调用、消息/文件或多消费方边界：没有共享边界时明确标记“不适用”，不创建公共契约；存在共享边界时补齐生产方、消费方、`assets/interfaces/` 中的唯一当前权威定义、兼容策略和负责实现的 spec，缺失或冲突即阻断迁移完成。没有持久化时数据基线标记“不适用”；存在持久化时，以所属服务的 migration/schema 维护可执行字段事实，以 `architecture/data-model.md` 维护语义、归属、生命周期和不变量。契约或模型检查、生成、Mock、可视化工具由用户决定是否建设；选择建设后在 `tools/` 中按正常 spec 推进，不作为 migrate 默认产物。只有这些矩阵与门禁逐项完成、规则入口删除内容已核对并归位、三份文档通过脱离 ADR 的独立阅读门禁、其他 `.legacy` 全部核对、当前架构无模板占位后，才删除报告。
 

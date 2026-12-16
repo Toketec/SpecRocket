@@ -21,7 +21,7 @@
 
 <!-- 有可用的项目截图、演示或体验入口时，可以放在这里。 -->
 
-> **SpecRocket 框架版本**：5.3.0
+> **SpecRocket 框架版本**：5.3.1
 > · [SpecRocket 项目](https://github.com/Toketec/SpecRocket)
 
 ---
