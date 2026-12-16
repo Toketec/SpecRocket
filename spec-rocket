@@ -160,57 +160,47 @@ manual|assets/manuals
 standards|assets/standards
 EOF
 }
+manifest_deprecated_paths() {
+  cat <<'EOF'
+ADR/_template
+adrs/_template
+docs/sprints/_template
+apps/_template
+businesses/_template
+tools/_template
+assets/configs
+assets/state
+AGENTS.legacy.md
+CLAUDE.legacy.md
+MIGRATION-REPORT.md
+UPGRADE-REPORT.md
+sprints/_template.legacy-v3
+architecture/adrs/legacy-v2-template
+architecture/adrs/legacy-v3-template
+EOF
+}
+
 # <<< SPECROCKET-MANIFEST <<<
 
 # ---------- 判定：命中（SpecRocket 项目）返回 0；未命中返回 1 ----------
 detect_project() {
   local dir sp d f
-  if [ -f sprints/_template/specs/_template/requirements.md ] \
-    && [ -f sprints/_template/specs/_template/plan.md ] \
-    && [ -f sprints/_template/specs/_template/tasks.md ] \
-    && [ -f sprints/_template/specs/_template/check.md ]; then
-    return 0
-  fi
-  if [ -f architecture/architecture.md ] && [ -f architecture/data-model.md ] \
-    && [ -f architecture/runtime.md ] && [ -d architecture/adrs ]; then
-    return 0
-  fi
-  [ -f ADR/_template/ADR.md ] && return 0
-  [ -f adrs/_template/architecture.md ] && return 0
-  if [ -d adrs ]; then
-    for d in adrs/adr-*; do
-      [ -d "$d" ] || continue
-      [ -f "$d/architecture.md" ] && return 0
-    done
-  fi
-  [ -f docs/sprints/_template/SPRINT-features.md ] && return 0
-  for dir in apps businesses tools; do
-    if [ -f "$dir/_template/specs/requirements.md" ]; then return 0; fi
-  done
-  if [ -f AGENTS.md ] && head -1 AGENTS.md | grep -Eq '^#[[:space:]].+[[:space:]]—[[:space:]]AGENTS\.md[[:space:]]*$'; then
-    return 0
-  fi
-  if [ -f README.md ] && grep -q '^> \*\*SpecRocket 框架版本\*\*' README.md; then
-    return 0
-  fi
-  if [ -f LICENSE ] && head -1 LICENSE | grep -q '^MIT License$' && grep -q 'Toketec' LICENSE; then
-    return 0
-  fi
-  for d in docs/sprints/sprint-* sprints/sp-*; do
-    [ -d "$d" ] && return 0
-  done
-  for dir in apps businesses tools; do
-    for sp in "$dir"/*/specs/SPEC-*; do
-      [ -d "$sp" ] && return 0
-    done
-  done
-  for f in ssot-convention*.md; do
+  for d in docs/sprints/sprint-* sprints/sp-*; do [ -d "$d" ] && return 0; done
+  for f in ADR/_template/ADR.md adrs/_template/architecture.md docs/sprints/_template/SPRINT-features.md \
+    apps/_template/specs/requirements.md businesses/_template/specs/requirements.md tools/_template/specs/requirements.md \
+    sprints/_template/specs/_template/requirements.md; do
     [ -f "$f" ] && return 0
   done
+  if [ -d adrs ]; then for d in adrs/adr-*; do [ -f "$d/architecture.md" ] && return 0; done; fi
+  if [ -f architecture/architecture.md ] && [ -f architecture/data-model.md ] \
+    && [ -f architecture/runtime.md ] && [ -d architecture/adrs ]; then return 0; fi
+  if [ -f AGENTS.md ] && head -1 AGENTS.md | grep -Eq '^#[[:space:]].+[[:space:]]—[[:space:]]AGENTS\.md[[:space:]]*$'; then return 0; fi
+  if [ -f README.md ] && grep -q '^> \*\*SpecRocket 框架版本\*\*' README.md; then return 0; fi
+  if [ -f LICENSE ] && head -1 LICENSE | grep -q '^MIT License$' && grep -q 'Toketec' LICENSE; then return 0; fi
+  for dir in apps businesses tools; do for sp in "$dir"/*/specs/SPEC-*; do [ -d "$sp" ] && return 0; done; done
+  for f in ssot-convention*.md; do [ -f "$f" ] && return 0; done
   if [ -f docs/product-overview.md ] && [ -f docs/non-functional-reqs.md ] \
-    && [ -f docs/visual-design.md ] && [ -f docs/whitepaper.md ]; then
-    return 0
-  fi
+    && [ -f docs/visual-design.md ] && [ -f docs/whitepaper.md ]; then return 0; fi
   return 1
 }
 
@@ -238,6 +228,58 @@ instantiate_template() {
     }
     { print repl(repl($0, "{项目名}"), "{Project Name}") }
   ' "$1"
+}
+
+write_template_file() { # $1=相对路径 $2=项目名；0=已写入/有变化，1=无变化，2=失败
+  local rel="$1" pname="$2" tmp
+  tmp=$(mktemp "${TMPDIR:-/tmp}/specrocket-tpl.XXXXXX") || return 2
+  instantiate_template "$TEMPLATE/$rel" "$pname" > "$tmp" || { rm -f "$tmp"; return 2; }
+  if [ -f "$rel" ] && cmp -s "$rel" "$tmp"; then rm -f "$tmp"; return 1; fi
+  mkdir -p "$(dirname "$rel")"
+  mv "$tmp" "$rel"
+  return 0
+}
+
+template_file_matches() { # $1=相对路径 $2=项目名；0=一致
+  local rel="$1" tmp rc=1
+  tmp=$(mktemp "${TMPDIR:-/tmp}/specrocket-cmp.XXXXXX") || return 1
+  instantiate_template "$TEMPLATE/$rel" "$2" > "$tmp"
+  if [ -f "$rel" ] && cmp -s "$rel" "$tmp"; then rc=0; fi
+  rm -f "$tmp"
+  return $rc
+}
+
+check_area_extra() { # $1=目录 $2=允许的 basename 列表（空格分隔，支持 * 通配）；输出不规范项 basename
+  local dir="$1" allowed="$2" e base tok ok
+  while IFS= read -r e; do
+    [ -n "$e" ] || continue
+    base=$(basename "$e"); ok=0
+    for tok in $allowed; do
+      case "$base" in $tok) ok=1; break ;; esac
+    done
+    [ "$ok" = "1" ] || echo "$base"
+  done < <(find "$dir" -mindepth 1 -maxdepth 1 -print 2>/dev/null)
+}
+
+file_has_re() { # $1=文件 $2=扩展正则；文件存在且命中返回 0
+  [ -f "$1" ] && grep -Eqi "$2" "$1" 2>/dev/null
+}
+
+list_section() { # $1=标题 $2...=条目
+  local title="$1" item
+  shift
+  echo "### $title"
+  for item in "$@"; do echo "- $item"; done
+  echo ""
+}
+
+report_items() { # $1=标题 $2=引导句（可空）；其余为条目
+  local title="$1" lead="$2" item
+  shift 2
+  echo "### $title"; echo ""
+  if [ -n "$lead" ]; then echo "$lead"; echo ""; fi
+  for item in "$@"; do echo "- $item"; done
+  echo ""
 }
 
 outline_of() {
@@ -337,17 +379,7 @@ rel_move() {
   CHANGED_PATHS+=("$src" "$dst")
 }
 
-archive_move() {
-  local src="$1" dst="$2"
-  if [ -e "$dst" ]; then
-    err "升级中止：归档目标已存在 ${dst}（来自 ${src}）"
-    exit 1
-  fi
-  mkdir -p "$(dirname "$dst")"
-  mv "$src" "$dst"
-  log_action "mv|$src|$dst"
-  CHANGED_PATHS+=("$src" "$dst")
-}
+archive_move() { rel_move "$@"; }
 
 delete_path() {
   local p="$1"
@@ -493,49 +525,27 @@ upgrade_paths() {
 # ---------- 废弃骨架与历史残留 ----------
 upgrade_deprecated() {
   local p f
-  # 纯旧模板目录 → 删除
-  for p in ADR/_template adrs/_template docs/sprints/_template apps/_template businesses/_template tools/_template; do
-    if [ -d "$p" ]; then
-      delete_path "$p"
-      DELETED+=("$p/")
-    fi
-  done
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    [ -e "$p" ] || continue
+    case "$p" in
+      ADR/_template|adrs/_template|docs/sprints/_template|apps/_template|businesses/_template|tools/_template)
+        delete_path "$p"; DELETED+=("$p/") ;;
+      assets/configs|assets/state)
+        if [ -z "$(ls -A "$p" | grep -v '^\.gitkeep$' || true)" ]; then
+          delete_path "$p"; DELETED+=("$p/")
+        else
+          archive_move "$p" "assets/archive/legacy-migration/$p"
+          REPORT_NOTES+=("$p/ 含项目内容，已整体归档到 assets/archive/legacy-migration/$p/，请核对归属")
+        fi ;;
+      *) archive_move "$p" "assets/archive/legacy-migration/$p" ;;
+    esac
+  done < <(manifest_deprecated_paths)
   if [ -d docs/sprints ] && [ -z "$(ls -A docs/sprints | grep -v '^\.gitkeep$' || true)" ]; then
-    if [ -f docs/sprints/.gitkeep ]; then
-      delete_path docs/sprints/.gitkeep
-    fi
+    [ -f docs/sprints/.gitkeep ] && delete_path docs/sprints/.gitkeep
     rmdir docs/sprints 2>/dev/null || true
   fi
-  for p in ADR adrs; do
-    rmdir "$p" 2>/dev/null || true
-  done
-
-  if [ -d assets/configs ]; then
-    if [ -z "$(ls -A assets/configs | grep -v '^\.gitkeep$' || true)" ]; then
-      delete_path assets/configs
-      DELETED+=("assets/configs/")
-    else
-      archive_move assets/configs "assets/archive/legacy-migration/assets/configs"
-      REPORT_NOTES+=("assets/configs/ 含配置内容，已整体归档到 assets/archive/legacy-migration/assets/configs/，请核对归属后并入所属项目")
-    fi
-  fi
-  if [ -d assets/state ]; then
-    if [ -z "$(ls -A assets/state | grep -v '^\.gitkeep$' || true)" ]; then
-      delete_path assets/state
-      DELETED+=("assets/state/")
-    else
-      archive_move assets/state "assets/archive/legacy-migration/assets/state"
-      REPORT_NOTES+=("assets/state/ 含历史状态内容，已整体归档到 assets/archive/legacy-migration/assets/state/，请核对后归位必要信息")
-    fi
-  fi
-
-  # 历史 .legacy 残留、旧报告、旧规范 → 整体归档（只搬不改）
-  for p in AGENTS.legacy.md CLAUDE.legacy.md MIGRATION-REPORT.md UPGRADE-REPORT.md \
-    sprints/_template.legacy-v3 architecture/adrs/legacy-v2-template architecture/adrs/legacy-v3-template; do
-    if [ -e "$p" ]; then
-      archive_move "$p" "assets/archive/legacy-migration/$p"
-    fi
-  done
+  for p in ADR adrs; do rmdir "$p" 2>/dev/null || true; done
   while IFS= read -r f; do
     [ -e "$f" ] || continue
     archive_move "$f" "assets/archive/legacy-migration/${f#./}"
@@ -651,12 +661,7 @@ verify_upgrade() {
   # 1. A 类骨架与最新模板一致
   while IFS= read -r rel; do
     [ -n "$rel" ] || continue
-    tpl="$STATE_DIR/expect-a.$$"
-    instantiate_template "$TEMPLATE/$rel" "$PROJECT_NAME" > "$tpl"
-    if [ ! -f "$rel" ] || ! cmp -s "$rel" "$tpl"; then
-      failures+=("A 类骨架文件未与最新模板一致: $rel")
-    fi
-    rm -f "$tpl"
+    template_file_matches "$rel" "$PROJECT_NAME" || failures+=("A 类骨架文件未与最新模板一致: $rel")
   done < <(manifest_a_files)
   if ! diff -qr "$TEMPLATE/sprints/_template" sprints/_template >/dev/null 2>&1; then
     failures+=("A 类骨架目录未与最新模板一致: sprints/_template/")
@@ -684,13 +689,10 @@ verify_upgrade() {
   fi
 
   # 4. 废弃骨架与历史残留零存在
-  for p in docs/sprints assets/configs assets/state ADR adrs MIGRATION-REPORT.md UPGRADE-REPORT.md \
-    AGENTS.legacy.md CLAUDE.legacy.md sprints/_template.legacy-v3 architecture/adrs/legacy-v2-template \
-    architecture/adrs/legacy-v3-template; do
-    if [ -e "$p" ]; then
-      failures+=("废弃骨架/残留路径仍存在: $p")
-    fi
-  done
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    [ -e "$p" ] && failures+=("废弃骨架/残留路径仍存在: $p")
+  done < <(manifest_deprecated_paths)
   for p in ssot-convention*.md; do
     [ -f "$p" ] && failures+=("旧规范文件仍存在: $p")
   done
@@ -703,26 +705,15 @@ verify_upgrade() {
   done
 
   # 5. 框架固定骨架区：多一个 / 少一个即失败
-  while IFS= read -r e; do
-    [ -n "$e" ] || continue
-    base=$(basename "$e")
-    case "$base" in README.md|product-overview.md|non-functional-reqs.md|visual-design.md|whitepaper.md|preview.html) ;; *) failures+=("docs/ 固定区存在非规范项: docs/$base") ;; esac
-  done < <(find docs -mindepth 1 -maxdepth 1 -print 2>/dev/null)
-  while IFS= read -r e; do
-    [ -n "$e" ] || continue
-    base=$(basename "$e")
-    case "$base" in README.md|architecture.md|data-model.md|runtime.md|adrs) ;; *) failures+=("architecture/ 固定区存在非规范项: architecture/$base") ;; esac
-  done < <(find architecture -mindepth 1 -maxdepth 1 -print 2>/dev/null)
-  while IFS= read -r e; do
-    [ -n "$e" ] || continue
-    base=$(basename "$e")
-    case "$base" in README.md|interfaces|standards|manuals|archive) ;; *) failures+=("assets/ 固定区存在非规范项: assets/$base") ;; esac
-  done < <(find assets -mindepth 1 -maxdepth 1 -print 2>/dev/null)
-  while IFS= read -r e; do
-    [ -n "$e" ] || continue
-    base=$(basename "$e")
-    case "$base" in README.md|_template|sp-*) ;; *) failures+=("sprints/ 固定区存在非规范项: sprints/$base") ;; esac
-  done < <(find sprints -mindepth 1 -maxdepth 1 -print 2>/dev/null)
+  for spec in "docs README.md product-overview.md non-functional-reqs.md visual-design.md whitepaper.md preview.html" \
+    "architecture README.md architecture.md data-model.md runtime.md adrs" \
+    "assets README.md interfaces standards manuals archive" \
+    "sprints README.md _template sp-*"; do
+    dir="${spec%% *}"; pat="${spec#* }"
+    while IFS= read -r e; do
+      [ -n "$e" ] && failures+=("$dir/ 固定区存在非规范项: $dir/$e")
+    done < <(check_area_extra "$dir" "$pat")
+  done
   for dir in apps businesses tools; do
     if [ ! -d "$dir" ]; then failures+=("缺少实现域骨架目录: $dir/"); fi
   done
@@ -867,64 +858,48 @@ apply_upgrade() {
 
   # 生成升级报告
   {
-    echo "# SpecRocket 升级报告"
-    echo ""
-    echo "- 项目：**$PROJECT_NAME**"
-    echo "- 目标版本：**$VERSION**（路径：SpecRocket 项目 → 升级）"
-    echo "- 规格四文件：冻结只读，仅路径搬迁，sha256 门禁校验（已记录 $(wc -l < "$STATE_DIR/frozen.sha" | tr -d ' ') 份）"
-    echo ""
-    echo "## 脚本已完成"
-    echo ""
-    if [ ${#MIGRATED_NOTES[@]} -gt 0 ]; then
-      echo "### 路径迁移"
-      for f in "${MIGRATED_NOTES[@]}"; do echo "- $f"; done
-      echo ""
-    fi
-    if [ ${#CHANGED_A[@]} -gt 0 ]; then
-      echo "### 骨架同步（A 类：以最新模板为准）"
-      for f in "${CHANGED_A[@]}"; do echo "- $f"; done
-      echo ""
-    fi
-    if [ ${#B_FILLED[@]} -gt 0 ]; then
-      echo "### 缺失内容文档已从模板补齐（B 类）"
-      for f in "${B_FILLED[@]}"; do echo "- $f"; done
-      echo ""
-    fi
-    if [ ${#DELETED[@]} -gt 0 ]; then
-      echo "### 已删除废弃骨架"
-      for f in "${DELETED[@]}"; do echo "- $f"; done
-      echo ""
-    fi
-    if [ ${#REPORT_NOTES[@]} -gt 0 ]; then
-      echo "## 需人工留意"
-      for f in "${REPORT_NOTES[@]}"; do echo "- $f"; done
-      echo ""
-    fi
-    if [ ${#BLOCKERS[@]} -gt 0 ]; then
-      echo "## 阻断项（未自动处理）"
-      for f in "${BLOCKERS[@]}"; do echo "- $f"; done
-      echo ""
-    fi
+    cat <<EOF
+# SpecRocket 升级报告
+
+- 项目：**$PROJECT_NAME**
+- 目标版本：**$VERSION**（路径：SpecRocket 项目 → 升级）
+- 规格四文件：冻结只读，仅路径搬迁，sha256 门禁校验（已记录 $(wc -l < "$STATE_DIR/frozen.sha" | tr -d ' ') 份）
+
+## 脚本已完成
+
+EOF
+    [ ${#MIGRATED_NOTES[@]} -gt 0 ] && list_section "路径迁移" "${MIGRATED_NOTES[@]}"
+    [ ${#CHANGED_A[@]} -gt 0 ] && list_section "骨架同步（A 类：以最新模板为准）" "${CHANGED_A[@]}"
+    [ ${#B_FILLED[@]} -gt 0 ] && list_section "缺失内容文档已从模板补齐（B 类）" "${B_FILLED[@]}"
+    [ ${#DELETED[@]} -gt 0 ] && list_section "已删除废弃骨架" "${DELETED[@]}"
+    if [ ${#REPORT_NOTES[@]} -gt 0 ]; then echo "## 需人工留意"; echo ""; printf -- '- %s\n' "${REPORT_NOTES[@]}"; echo ""; fi
+    if [ ${#BLOCKERS[@]} -gt 0 ]; then echo "## 阻断项（未自动处理）"; echo ""; printf -- '- %s\n' "${BLOCKERS[@]}"; echo ""; fi
     echo "## 待 AI 处理：B 类文档章节对齐"
     echo ""
     if [ ${#TICKET_FILES[@]} -gt 0 ]; then
       echo "章节大纲与模板不一致的文件（见 tickets.md）："
-      for f in "${TICKET_FILES[@]}"; do echo "- $f"; done
-      echo ""
-      echo "> 只处理下列文件；大纲一致的文件禁止打开或修改。"
-      echo "> 章节一致就不要再动正文；四文件（requirements/plan/tasks/check）冻结禁止编辑。"
-      echo "> 例外：README.md 可按项目事实原位更新、补充子节或适度美化（保留模板页首与「快速开始」「目录结构」「技术栈」「团队」「项目进度」五章标题与顺序）。"
+      printf -- '- %s\n' "${TICKET_FILES[@]}"
+      cat <<'EOF'
+
+> 只处理下列文件；大纲一致的文件禁止打开或修改。
+> 章节一致就不要再动正文；四文件（requirements/plan/tasks/check）冻结禁止编辑。
+> 例外：README.md 可按项目事实原位更新、补充子节或适度美化（保留模板页首与「快速开始」「目录结构」「技术栈」「团队」「项目进度」五章标题与顺序）。
+EOF
     else
       echo "无章节对齐工单。"
     fi
-    echo ""
-    echo "> README.md：可按需按项目事实原位更新介绍与上手说明、补充子节或适度美化；须保留模板页首与五个基本章节的标题、顺序（大纲与模板一致）。"
-    echo ""
+    cat <<'EOF'
+
+> README.md：可按需按项目事实原位更新介绍与上手说明、补充子节或适度美化；须保留模板页首与五个基本章节的标题、顺序（大纲与模板一致）。
+
+EOF
     if [ -s "$STATE_DIR/a-diff.md" ]; then
-      echo "## 骨架文件被替换的旧内容（差异行）"
-      echo ""
-      echo "> 这些旧行已被最新模板替换（如旧版规则入口中的项目专属说明）。请核对：仍有效且仅存在于旧入口的项目信息，按语义归位到 README / docs / architecture / assets 的权威位置；已失效或属旧框架的保持删除。"
-      echo ""
+      cat <<'EOF'
+## 骨架文件被替换的旧内容（差异行）
+
+> 这些旧行已被最新模板替换（如旧版规则入口中的项目专属说明）。请核对：仍有效且仅存在于旧入口的项目信息，按语义归位到 README / docs / architecture / assets 的权威位置；已失效或属旧框架的保持删除。
+
+EOF
       cat "$STATE_DIR/a-diff.md"
     fi
   } > "$STATE_DIR/report.md"
@@ -953,38 +928,33 @@ apply_upgrade() {
 
 # migrate 入口：自动判定两态；pending 状态时再次运行 = 验收收尾
 cmd_migrate() {
-  local target="." finalize=0 a st
+  local target="." a
   for a in "$@"; do
     case "$a" in
-      --finalize) finalize=1 ;;
+      --finalize) ;;
       -*) err "未知参数: $a"; exit 1 ;;
       *) target="$a" ;;
     esac
   done
-  if [ ! -d "$target" ]; then
-    err "目录不存在: $target"
-    exit 1
-  fi
+  [ -d "$target" ] || { err "目录不存在: $target"; exit 1; }
   cd "$target"
   PROJECT_ABS="$(pwd -P)"
   STATE_DIR="$(upgrade_state_dir "$PROJECT_ABS")"
-
   if [ -f "$STATE_DIR/status" ]; then
-    st=$(cat "$STATE_DIR/status")
-    if [ "$st" = "applying" ]; then
-      warn "检测到上次升级中断，先回滚未完成的改动 ..."
-      rollback_upgrade
-      STATE_DIR="$(upgrade_state_dir "$PROJECT_ABS")"
-    elif [ "$st" = "pending" ]; then
-      PROJECT_NAME="$(project_name_of)"
-      info "SpecRocket migrate v$VERSION — 收尾验收（${STATE_DIR}）"
-      verify_upgrade || exit 1
-      rm -rf "$STATE_DIR"
-      ok "升级完成"
-      return 0
-    fi
+    case "$(cat "$STATE_DIR/status")" in
+      applying)
+        warn "检测到上次升级中断，先回滚未完成的改动 ..."
+        rollback_upgrade
+        STATE_DIR="$(upgrade_state_dir "$PROJECT_ABS")" ;;
+      pending)
+        PROJECT_NAME="$(project_name_of)"
+        info "SpecRocket migrate v$VERSION — 收尾验收（${STATE_DIR}）"
+        verify_upgrade || exit 1
+        rm -rf "$STATE_DIR"
+        ok "升级完成"
+        return 0 ;;
+    esac
   fi
-
   PROJECT_NAME="$(project_name_of)"
   info "SpecRocket migrate v$VERSION — 目标: $PROJECT_ABS"
   if detect_project; then
@@ -1003,8 +973,6 @@ cmd_rebuild() {
     exit 1
   fi
   cd "$TARGET"
-  info "SpecRocket migrate v$VERSION — 目标: $(pwd)"
-  echo ""
 
   REPORT_NEEDED=0
   LEGACY_NOTES=()     # 旧结构与指引待核对项
@@ -1014,7 +982,6 @@ cmd_rebuild() {
   ASSETS_STRAY=()
   ARCHITECTURE_STRAY=() # architecture/ 根目录除三份当前文档外的内容，需 AI 收敛
   ARCHITECTURE_SOURCES=() # 当前架构收敛证据：每项都必须在报告中完成分类和去向映射
-  LEGACY_SPECS=()     # 旧 spec 缺少架构落地边界，由 AI 补齐语义
   LEGACY_STATE_DIRS=()  # 旧版框架明确维护的状态目录；不扫描项目源码、依赖或普通业务文档
   DIR_CLASS_ROWS=()     # 目录归类体检：与构建产物证据不符的 apps/businesses/tools 归类
   ROOT_GUIDE_DIFF_FILES=() # 根目录规则入口替换差异对应的文件
@@ -1047,75 +1014,6 @@ cmd_rebuild() {
       REPORT_NEEDED=1
     fi
   done
-
-  # ═══════════════════════════════════════════════
-  # 1. 迁移旧 sprint 容器：docs/sprints/sprint-NNN_xxx/ → sprints/sp-NNN-xxx/docs/
-  # ═══════════════════════════════════════════════
-  if [ -d docs/sprints ]; then
-    info "① 检测到旧结构 docs/sprints/，迁移到顶层 sprints/ ..."
-    mkdir -p sprints
-
-    # 旧 sprint 文件（v2.1 ~ v2.3）检测
-    while IFS= read -r f; do
-      LEGACY_NOTES+=("${f}（旧版文件，AI 按迁移映射表转移内容）")
-      REPORT_NEEDED=1
-    done < <(find docs -name "ux-flows.md" -o -name "ui-wireframes.md" -o -name "user-journey-flows.md" 2>/dev/null || true)
-
-    # 处理具体 sprint：sprint-NNN_xxx/ → sp-NNN-xxx/docs/
-    for sprint in docs/sprints/sprint-*; do
-      [ -d "$sprint" ] || continue
-      base=$(basename "$sprint")
-      [ "$base" = "sprint-000_initial" ] && continue
-      case "$base" in *.legacy) continue;; esac
-      newname=$(printf '%s' "$base" | sed 's/^sprint-/sp-/; s/_/-/g')
-      if [ -d "sprints/$newname" ]; then
-        legacy="$sprint.legacy"
-        if [ ! -e "$legacy" ]; then
-          mv "$sprint" "$legacy"
-          warn "    目标 sprints/$newname 已存在，旧内容完整保留为 $legacy"
-          LEGACY_NOTES+=("$legacy → 与 sprints/$newname/ 对比合并，确认无遗漏后删除")
-        else
-          warn "    目标 sprints/$newname 与 $legacy 均已存在，保留 $sprint 待 AI 对比"
-          LEGACY_NOTES+=("${sprint}、$legacy 与 sprints/$newname/ 存在冲突，AI 对比合并")
-        fi
-        REPORT_NEEDED=1
-        continue
-      fi
-      mkdir -p "sprints/$newname/docs"
-      # 转移产品文档；specs 单独进入新容器，禁止复制到 docs/ 下形成重复来源
-      for entry in "$sprint"/*; do
-        [ -e "$entry" ] || continue
-        [ "$(basename "$entry")" = "specs" ] && continue
-        cp -r "$entry" "sprints/$newname/docs/"
-      done
-      # sprint 内含 specs/ 的情况（v2.12 结构异常）→ 移到新 specs/
-      if [ -d "$sprint/specs" ]; then
-        cp -r "$sprint/specs" "sprints/$newname/specs" 2>/dev/null || true
-      fi
-      ok "    已转移: $base → sprints/$newname/docs/"
-      mv "$sprint" "$sprint.legacy"
-      LEGACY_NOTES+=("$sprint.legacy → 内容已转移至 sprints/$newname/，AI 确认后删除")
-      REPORT_NEEDED=1
-    done
-
-    # 处理 sprint-000（v2.5 废弃）
-    if [ -d docs/sprints/sprint-000_initial ]; then
-      HAS_REAL=$(grep -L "{" docs/sprints/sprint-000_initial/*.md 2>/dev/null | head -1)
-      if [ -z "$HAS_REAL" ]; then
-        rm -rf docs/sprints/sprint-000_initial
-        ok "    已删除废弃目录: docs/sprints/sprint-000_initial/（纯模板副本）"
-      else
-        mv docs/sprints/sprint-000_initial docs/sprints/sprint-000_initial.legacy
-        warn "    sprint-000_initial 含真实内容 → 保留为 .legacy（AI 转移基线设计到 sp-001-*/docs/ 后删除）"
-        LEGACY_NOTES+=("docs/sprints/sprint-000_initial.legacy → 基线设计转移至 sp-001-*/docs/ 后删除")
-        REPORT_NEEDED=1
-      fi
-    fi
-
-    # 旧模板可删，但 .legacy 必须保留给 AI 确认，禁止整体删除 docs/sprints/
-    rm -rf docs/sprints/_template 2>/dev/null || true
-    rmdir docs/sprints 2>/dev/null || true
-  fi
 
   # ═══════════════════════════════════════════════
   # 2. 迁移历代 ADR 结构 → architecture/adrs/
@@ -1206,188 +1104,90 @@ cmd_rebuild() {
     rmdir adrs 2>/dev/null || true
   fi
 
-  # ═══════════════════════════════════════════════
-  # 3. 检测模块内 specs/（v2.x 模块维度规格）→ 报告 AI 迁移到迭代容器
-  # ═══════════════════════════════════════════════
-  MODULE_SPECS=()
-  for dir in apps businesses tools; do
-    [ -d "$dir" ] || continue
-    while IFS= read -r sp; do
-      MODULE_SPECS+=("$sp")
-    done < <(find "$dir" -mindepth 2 -maxdepth 2 -type d -name specs 2>/dev/null || true)
-  done
-  if [ ${#MODULE_SPECS[@]} -gt 0 ]; then
-    warn "③ 检测到模块内 specs/（v2.x 结构）——需迁移到迭代容器 sprints/sp-NNN-*/specs/："
-    for sp in "${MODULE_SPECS[@]}"; do
-      echo "    - $sp/（AI 按 spec 头部「基于冲刺」字段归入对应冲刺，重新编号 spec-NNN-xxx）"
-    done
-    REPORT_NEEDED=1
-  fi
+    # 旧 sprint / 模块 specs / ssot-convention 等已由识别表路由到升级分支，重构分支不重复处理。
 
-  # ═══════════════════════════════════════════════
-  # 3b. 目录归类体检（apps / businesses / tools）
-  #     收集构建、框架依赖和部署线索，不以目录名/项目名推断
-  #     只报告，不自动移动；搬目录与改引用由 AI 复核后执行
-  # ═══════════════════════════════════════════════
+  # ── 3b. 目录归类体检（apps / businesses / tools）：只报告，不自动移动 ──
   for cur in apps businesses tools; do
     [ -d "$cur" ] || continue
     while IFS= read -r m; do
       [ -d "$m" ] || continue
-      gui=""; srv=""
+      gui=""; srv=""; entry=""; base=$(basename "$m")
 
-      # --- 可独立分发到用户设备的客户端证据 ---
-      for f in tauri.conf.json src-tauri electron-builder.yml electron-builder.json electron-builder.yaml forge.config.js forge.config.ts pubspec.yaml Package.swift Info.plist; do
-        if [ -e "$m/$f" ]; then gui="$gui $f"; fi
+      # 客户端证据：可独立分发到用户设备
+      for f in tauri.conf.json src-tauri electron-builder.yml electron-builder.json electron-builder.yaml \
+        forge.config.js forge.config.ts pubspec.yaml Package.swift Info.plist; do
+        [ -e "$m/$f" ] && gui="$gui $f"
       done
-      if [ -n "$(find "$m" -maxdepth 1 -name '*.xcodeproj' 2>/dev/null | head -1)" ]; then gui="$gui *.xcodeproj"; fi
-      if [ -n "$(find "$m" -maxdepth 1 -name '*.xcworkspace' 2>/dev/null | head -1)" ]; then gui="$gui *.xcworkspace"; fi
-      if [ -f "$m/package.json" ] && grep -Eq '"(electron|electron-builder|@tauri-apps/[^"]+|react-native|expo)"[[:space:]]*:' "$m/package.json" 2>/dev/null; then
-        gui="$gui package.json(GUI依赖)"
-      fi
-      if [ -f "$m/Cargo.toml" ] && grep -Eq '^[[:space:]]*(eframe|egui|iced|slint|wry|tao|relm4|cacao)[[:space:]]*=' "$m/Cargo.toml" 2>/dev/null; then
-        gui="$gui Cargo.toml(GUI crate)"
-      fi
+      for f in '*.xcodeproj' '*.xcworkspace'; do
+        [ -n "$(find "$m" -maxdepth 1 -name "$f" 2>/dev/null | head -1)" ] && gui="$gui $f"
+      done
+      if file_has_re "$m/package.json" '"(electron|electron-builder|@tauri-apps/[^"]+|react-native|expo)"[[:space:]]*:'; then gui="$gui package.json(GUI依赖)"; fi
+      if file_has_re "$m/Cargo.toml" '^[[:space:]]*(eframe|egui|iced|slint|wry|tao|relm4|cacao)[[:space:]]*='; then gui="$gui Cargo.toml(GUI crate)"; fi
       while IFS= read -r cs; do
         if grep -Eiq 'UseWPF|UseWindowsForms|WinExe|Avalonia' "$cs" 2>/dev/null; then gui="$gui $(basename "$cs")(GUI)"; break; fi
       done < <(find "$m" -maxdepth 2 -name '*.csproj' 2>/dev/null || true)
       for req in requirements.txt pyproject.toml; do
-        if [ -f "$m/$req" ] && grep -Eiq 'pyqt5|pyqt6|pyside2|pyside6|kivy|wxpython' "$m/$req" 2>/dev/null; then
-          gui="$gui $req(GUI)"
-        fi
+        if file_has_re "$m/$req" 'pyqt5|pyqt6|pyside2|pyside6|kivy|wxpython'; then gui="$gui $req(GUI)"; fi
       done
 
-      # --- 服务框架或契约线索，需结合调用方确认归类 ---
-      if [ -f "$m/package.json" ] && grep -Eq '"(express|fastify|koa|@nestjs/core|hapi|restify)"[[:space:]]*:' "$m/package.json" 2>/dev/null; then
-        srv="$srv package.json(服务框架)"
-      fi
+      # 服务框架或契约线索，需结合调用方确认归类
+      if file_has_re "$m/package.json" '"(express|fastify|koa|@nestjs/core|hapi|restify)"[[:space:]]*:'; then srv="$srv package.json(服务框架)"; fi
       for req in requirements.txt pyproject.toml; do
-        if [ -f "$m/$req" ] && grep -Eiq 'fastapi|django|flask|aiohttp|starlette|tornado' "$m/$req" 2>/dev/null; then
-          srv="$srv $req(服务框架)"
-        fi
+        if file_has_re "$m/$req" 'fastapi|django|flask|aiohttp|starlette|tornado'; then srv="$srv $req(服务框架)"; fi
       done
-      if [ -f "$m/pom.xml" ] && grep -Eiq 'spring-boot|spring-web' "$m/pom.xml" 2>/dev/null; then srv="$srv pom.xml(Spring)"; fi
-      if [ -f "$m/go.mod" ] && grep -Eq 'gin-gonic/gin|labstack/echo|gofiber/fiber|google.golang.org/grpc' "$m/go.mod" 2>/dev/null; then srv="$srv go.mod(服务框架)"; fi
-      if [ -n "$(find "$m" -maxdepth 2 -name 'openapi.*' 2>/dev/null | head -1)" ]; then srv="$srv openapi(对外契约)"; fi
+      if file_has_re "$m/pom.xml" 'spring-boot|spring-web'; then srv="$srv pom.xml(Spring)"; fi
+      if file_has_re "$m/go.mod" 'gin-gonic/gin|labstack/echo|gofiber/fiber|google.golang.org/grpc'; then srv="$srv go.mod(服务框架)"; fi
+      [ -n "$(find "$m" -maxdepth 2 -name 'openapi.*' 2>/dev/null | head -1)" ] && srv="$srv openapi(对外契约)"
 
-      entry=""
-      if [ -f "$m/package.json" ] && grep -Eq '"(next|nuxt|astro|react-dom|@angular/core|@sveltejs/kit)"[[:space:]]*:' "$m/package.json"; then
-        entry="package.json(Web 前端依赖)"
-      fi
-      for f in nginx.conf Caddyfile; do
-        if [ -f "$m/$f" ]; then entry="$entry $f"; fi
-      done
+      # Web 前端 / 对外网关入口
+      if file_has_re "$m/package.json" '"(next|nuxt|astro|react-dom|@angular/core|@sveltejs/kit)"[[:space:]]*:'; then entry="package.json(Web 前端依赖)"; fi
+      for f in nginx.conf Caddyfile; do [ -f "$m/$f" ] && entry="$entry $f"; done
+
       if [ -n "$entry" ]; then
         ev=$(printf '%s' "$entry$gui$srv" | sed 's/^ *//; s/  */ /g')
         DIR_CLASS_ROWS+=("$cur|$m|$ev|待判断|核对是否为产品用户直接访问的 Web 前端或对外网关")
-        continue
-      fi
-
-      if [ -n "$gui" ] && [ -n "$srv" ]; then
-        suggest="apps + businesses"; ev="$gui$srv"
-      elif [ -n "$gui" ]; then
+      elif [ -n "$gui" ] && [ -n "$srv" ]; then
+        ev=$(printf '%s' "$gui$srv" | sed 's/^ *//; s/  */ /g')
+        DIR_CLASS_ROWS+=("$cur|$m|$ev|apps + businesses|按形态拆分，客户端与服务各归其位")
+      elif [ -n "$gui" ] || [ -n "$srv" ]; then
         suggest="apps"; ev="$gui"
-      elif [ -n "$srv" ]; then
-        suggest="businesses"; ev="$srv"
+        if [ -n "$srv" ]; then suggest="businesses"; ev="$srv"; fi
+        ev=$(printf '%s' "$ev" | sed 's/^ *//; s/  */ /g')
+        if [ "$cur" != "$suggest" ]; then
+          note="疑似误归类"
+          if printf '%s' "$base" | grep -Eiq 'tool|util|helper|script|工具|脚本'; then
+            note="${note}；目录名含「工具/脚本」字样，不构成归类依据"
+          fi
+          DIR_CLASS_ROWS+=("$cur|$m|$ev|$suggest|$note")
+        fi
       else
         for f in Dockerfile compose.yaml compose.yml docker-compose.yml docker-compose.yaml; do
-          if [ -f "$m/$f" ]; then
-            DIR_CLASS_ROWS+=("$cur|$m|$f|待判断|核对部署入口、服务对象与调用方")
-            break
-          fi
+          if [ -f "$m/$f" ]; then DIR_CLASS_ROWS+=("$cur|$m|$f|待判断|核对部署入口、服务对象与调用方"); break; fi
         done
-        continue
-      fi
-      ev=$(printf '%s' "$ev" | sed 's/^ *//; s/  */ /g')
-
-      if [ "$suggest" = "apps + businesses" ]; then
-        DIR_CLASS_ROWS+=("$cur|$m|$ev|apps + businesses|按形态拆分，客户端与服务各归其位")
-      elif [ "$cur" != "$suggest" ]; then
-        note="疑似误归类"
-        base=$(basename "$m")
-        if printf '%s' "$base" | grep -Eiq 'tool|util|helper|script|工具|脚本'; then
-          note="${note}；目录名含「工具/脚本」字样，不构成归类依据"
-        fi
-        DIR_CLASS_ROWS+=("$cur|$m|$ev|$suggest|$note")
       fi
     done < <(find "$cur" -mindepth 1 -maxdepth 1 -type d 2>/dev/null || true)
   done
   if [ ${#DIR_CLASS_ROWS[@]} -gt 0 ]; then
     warn "③b 目录归类体检——发现需核对归类的模块（只报告，不自动移动）："
-    for row in "${DIR_CLASS_ROWS[@]}"; do
-      echo "    - $row"
-    done
+    for row in "${DIR_CLASS_ROWS[@]}"; do echo "    - $row"; done
     REPORT_NEEDED=1
   fi
 
-  # 已有迭代规格需补齐 v4 架构落地边界；只报告，不自动猜测业务语义
-  if [ -d sprints ]; then
-    while IFS= read -r req; do
-      if ! grep -q "架构落地边界" "$req" 2>/dev/null; then
-        LEGACY_SPECS+=("$req")
-        REPORT_NEEDED=1
-      fi
-    done < <(find sprints -path "*/specs/*/requirements.md" ! -path "*/_template/*" ! -path "*.legacy*" 2>/dev/null || true)
-  fi
-
-  # ═══════════════════════════════════════════════
-  # 4. 根目录残留 ssot-convention（方法论本体，仅应存在于主仓库）
-  # ═══════════════════════════════════════════════
-  archive_legacy_file() {
-    local file="$1" dest="assets/archive/${1##*/}"
-    if [ -L assets/archive ]; then
-      LEGACY_NOTES+=("$file 待归档：assets/archive/ 是符号链接，需核对目标位置")
-      REPORT_NEEDED=1
-      return 0
+  # ── 5. 补齐新骨架（docs + architecture + 最新 sprint/spec 模板 + assets） ──
+  # B 类内容文档：缺失才从模板补齐（占位符实例化）
+  local rebuild_name tmp_file target_file guide_diff
+  rebuild_name=$(project_name_of)
+  mkdir -p docs architecture/adrs
+  while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    if [ "$rel" = "README.md" ] || [ -f "$rel" ]; then continue; fi
+    if write_template_file "$rel" "$rebuild_name"; then
+      ok "    补齐: $rel"
+      case "$rel" in
+        architecture/*) LEGACY_NOTES+=("$rel → AI 结合当前代码、旧 ADR 与部署配置收敛真实当前架构，不保留模板占位"); REPORT_NEEDED=1 ;;
+      esac
     fi
-    mkdir -p assets/archive
-    if [ -e "$dest" ] || [ -L "$dest" ]; then
-      LEGACY_NOTES+=("$file 与 $dest 同名，AI 核对内容后归档")
-      warn "    保留: ${file}（$dest 已存在）"
-      REPORT_NEEDED=1
-      return 0
-    fi
-    mv "$file" "$dest"
-    ok "    已归档: $file → $dest"
-  }
-  if ls ssot-convention*.md >/dev/null 2>&1; then
-    for f in ssot-convention*.md; do
-      archive_legacy_file "$f"
-    done
-  fi
-
-  # ═══════════════════════════════════════════════
-  # 4b. LICENSE 处理（v3.2 起模板不再预设证书）
-  # ═══════════════════════════════════════════════
-  if [ -f LICENSE ]; then
-    if head -1 LICENSE | grep -q "^MIT License$" && grep -q "Toketec" LICENSE; then
-      archive_legacy_file LICENSE
-      REPORT_NEEDED=1
-    else
-      warn "    保留: LICENSE（项目自定义证书，v3.2 起模板不再预设证书，此证书由项目自行持有）"
-    fi
-  fi
-
-  # ═══════════════════════════════════════════════
-  # 5. 补齐新骨架（docs + architecture + 最新 sprint/spec 模板 + assets）
-  # ═══════════════════════════════════════════════
-  # docs/ 四件套
-  mkdir -p docs
-  for f in product-overview.md non-functional-reqs.md visual-design.md whitepaper.md; do
-    if [ ! -f "docs/$f" ] && [ -f "$TEMPLATE/docs/$f" ]; then
-      cp "$TEMPLATE/docs/$f" "docs/$f"
-      ok "    补齐: docs/$f"
-    fi
-  done
-  # architecture/ 当前架构三文件 + 单文件 ADR 模板
-  mkdir -p architecture/adrs
-  for f in architecture.md data-model.md runtime.md; do
-    if [ ! -f "architecture/$f" ] && [ -f "$TEMPLATE/architecture/$f" ]; then
-      cp "$TEMPLATE/architecture/$f" "architecture/$f"
-      ok "    补齐: architecture/$f"
-      LEGACY_NOTES+=("architecture/$f → AI 结合当前代码、旧 ADR 与部署配置收敛真实当前架构，不保留模板占位")
-      REPORT_NEEDED=1
-    fi
-  done
+  done < <(manifest_b_files)
   if [ ! -f architecture/adrs/_template.md ] && [ -f "$TEMPLATE/architecture/adrs/_template.md" ]; then
     cp "$TEMPLATE/architecture/adrs/_template.md" architecture/adrs/_template.md
     ok "    补齐: architecture/adrs/_template.md"
@@ -1433,74 +1233,34 @@ cmd_rebuild() {
       ok "    补齐: $guide"
     fi
   done
-  # 补齐缺失或空的 README.md，并同步其余根目录规则入口。
-  sync_template_root_guides() {
-    local project_name source_file target_file tmp_file guide_diff
-    if [ -f AGENTS.md ]; then
-      project_name=$(sed -n '1s/^# \(.*\) — AGENTS\.md$/\1/p' AGENTS.md)
-    fi
-    [ "$project_name" = "{项目名}" ] && project_name=""
-    if [ -z "$project_name" ] && [ -f README.md ]; then
-      project_name=$(sed -n '1s/^# //p' README.md)
-    fi
-    [ "$project_name" = "{项目名}" ] && project_name=""
-    [ -n "$project_name" ] || project_name=$(basename "$(pwd)")
-
-    if [ ! -L README.md ] && { [ ! -e README.md ] || { [ -f README.md ] && [ ! -s README.md ]; }; }; then
-      tmp_file=$(mktemp "${TMPDIR:-/tmp}/specrocket-readme.XXXXXX") || return 1
-      if ! { printf '# %s\n' "$project_name" && tail -n +2 "$TEMPLATE/README.md"; } > "$tmp_file" || ! mv "$tmp_file" README.md; then
-        rm -f "$tmp_file"
-        return 1
-      fi
+  # 补齐缺失或空的 README.md，并同步根目录规则入口（A 类）
+  if [ ! -L README.md ] && { [ ! -e README.md ] || { [ -f README.md ] && [ ! -s README.md ]; }; }; then
+    if write_template_file "README.md" "$rebuild_name"; then
       REPORT_NEEDED=1
       ok "    补齐: README.md（项目介绍模板）"
     fi
-
-    for source_file in "$TEMPLATE"/*.md; do
-      [ -f "$source_file" ] || continue
-      target_file=$(basename "$source_file")
-      [ "$target_file" = "README.md" ] && continue
-      tmp_file=$(mktemp "${TMPDIR:-/tmp}/specrocket-root-guide.XXXXXX") || return 1
-      awk -v name="$project_name" '
-        function replace_project_name(line, token, pos) {
-          token = "{项目名}"
-          if (name == token) return line
-          while ((pos = index(line, token)) > 0) {
-            line = substr(line, 1, pos - 1) name substr(line, pos + length(token))
-          }
-          return line
-        }
-        { print replace_project_name($0) }
-      ' "$source_file" > "$tmp_file" || {
-        rm -f "$tmp_file"
-        return 1
-      }
-      if [ -f "$target_file" ] && cmp -s "$target_file" "$tmp_file"; then
-        rm -f "$tmp_file"
-      else
-        if [ -f "$target_file" ]; then
-          guide_diff=$(diff -U 0 "$target_file" "$tmp_file" 2>/dev/null | awk '
-            /^--- / || /^\+\+\+ / || /^@@ / { next }
-            /^-/ { print }
-          ' || true)
-          ROOT_GUIDE_DIFF_FILES+=("$target_file")
-          ROOT_GUIDE_DIFFS+=("$guide_diff")
-        fi
-        mv "$tmp_file" "$target_file"
-        REPORT_NEEDED=1
-        ok "    已同步: ${target_file}（模板根目录规范）"
-      fi
-    done
-    return 0
-  }
-
-  if sync_template_root_guides; then
-    :
-  else
-    ROOT_GUIDES_PENDING=1
+  fi
+  for target_file in AGENTS.md CLAUDE.md; do
+    [ -f "$TEMPLATE/$target_file" ] || continue
+    tmp_file=$(mktemp "${TMPDIR:-/tmp}/specrocket-root-guide.XXXXXX") || { ROOT_GUIDES_PENDING=1; continue; }
+    if ! instantiate_template "$TEMPLATE/$target_file" "$rebuild_name" > "$tmp_file"; then
+      rm -f "$tmp_file"; ROOT_GUIDES_PENDING=1; continue
+    fi
+    if [ -f "$target_file" ] && cmp -s "$target_file" "$tmp_file"; then rm -f "$tmp_file"; continue; fi
+    if [ -f "$target_file" ]; then
+      guide_diff=$(diff -U0 "$target_file" "$tmp_file" 2>/dev/null | awk '/^--- / || /^\+\+\+ / || /^@@ / { next } /^-/ { print }' || true)
+      ROOT_GUIDE_DIFF_FILES+=("$target_file")
+      ROOT_GUIDE_DIFFS+=("$guide_diff")
+    fi
+    mv "$tmp_file" "$target_file"
+    REPORT_NEEDED=1
+    ok "    已同步: ${target_file}（模板根目录规范）"
+  done
+  if [ "$ROOT_GUIDES_PENDING" = "1" ]; then
     LEGACY_NOTES+=("根目录模板文件同步失败；根据提示核对未完成的文件")
     REPORT_NEEDED=1
   fi
+
   # assets/ 骨架（v2.9 沿用）
   if [ ! -d assets ]; then
     if [ -d "$TEMPLATE/assets" ]; then
@@ -1565,9 +1325,7 @@ cmd_rebuild() {
     rmdir archive 2>/dev/null || true
   fi
 
-  # ═══════════════════════════════════════════════
-  # 6. 游离文档扫描（规则1：收敛 docs/；规则2：按归属并入项目或 assets/）
-  # ═══════════════════════════════════════════════
+  # ── 6. 游离文档扫描（规则1：收敛 docs/；规则2：按归属并入项目或 assets/） ──
   if [ -d docs ]; then
     while IFS= read -r f; do
       base=$(basename "$f")
@@ -1598,9 +1356,7 @@ cmd_rebuild() {
     ROOT_STRAY_R2+=("$d")
   done < <(find . -maxdepth 1 -type d ! -name "." 2>/dev/null || true)
 
-  # ═══════════════════════════════════════════════
-  # 6b. visual-design 混入业务设计扫描（v3.2.1）
-  # ═══════════════════════════════════════════════
+  # ── 6b. visual-design 混入业务设计扫描（v3.2.1） ──
   VD_SCAN=0
   VD_HITS=""
   if [ -f docs/visual-design.md ]; then
@@ -1621,9 +1377,7 @@ cmd_rebuild() {
     done < <(find architecture/adrs -mindepth 1 -maxdepth 1 -type d \( -name "*.legacy" -o -name "legacy-*" \) 2>/dev/null | sort || true)
   fi
 
-  # ═══════════════════════════════════════════════
-  # 7. 报告输出
-  # ═══════════════════════════════════════════════
+  # ── 7. 报告输出 ──
   if [ "${#LEGACY_NOTES[@]}" -gt 0 ]; then
     warn "迁移发现以下待核对项（详见迁移报告）："
     for n in "${LEGACY_NOTES[@]}"; do
@@ -1670,16 +1424,6 @@ cmd_rebuild() {
       echo "    - $f"
     done
   fi
-  if [ "${#MODULE_SPECS[@]}" -gt 0 ]; then
-    REPORT_NEEDED=1
-  fi
-  if [ "${#LEGACY_SPECS[@]}" -gt 0 ]; then
-    warn "检测到旧规格缺少架构落地边界，由 AI 逐个补齐，禁止脚本猜测语义："
-    for req in "${LEGACY_SPECS[@]}"; do
-      echo "    - $req"
-    done
-  fi
-
   # 生成 MIGRATION-REPORT.md
   if [ "$REPORT_NEEDED" = "1" ] || [ ${#LEGACY_NOTES[@]} -gt 0 ]; then
     REPORT="MIGRATION-REPORT.md"
@@ -1796,32 +1540,7 @@ cmd_rebuild() {
       echo ""
       echo "## 待 AI 处理项"
       echo ""
-      if [ ${#LEGACY_NOTES[@]} -gt 0 ]; then
-        echo "### 旧结构与指引待核对"
-        echo ""
-        for n in "${LEGACY_NOTES[@]}"; do
-          echo "- $n"
-        done
-        echo ""
-      fi
-      if [ ${#MODULE_SPECS[@]} -gt 0 ]; then
-        echo "### 模块内 specs/（需迁移到迭代容器）"
-        echo ""
-        for sp in "${MODULE_SPECS[@]}"; do
-          echo "- $sp/"
-        done
-        echo ""
-      fi
-      if [ ${#LEGACY_SPECS[@]} -gt 0 ]; then
-        echo "### 旧规格阶段语义补齐"
-        echo ""
-        echo "> 逐个核对当时代码、上下游规格与验收记录，补齐架构基线、进入状态、实现程度、退出状态、临时实现和收口规格。已完成规格只补齐事实，不借迁移改写历史交付边界。"
-        echo ""
-        for req in "${LEGACY_SPECS[@]}"; do
-          echo "- $req"
-        done
-        echo ""
-      fi
+      if [ ${#LEGACY_NOTES[@]} -gt 0 ]; then report_items "旧结构与指引待核对" "" "${LEGACY_NOTES[@]}"; fi
       if [ "$VD_SCAN" = "1" ]; then
         echo "### visual-design.md 疑似业务设计（AI 判断后转移到 prototypes.md）"
         echo ""
@@ -1829,40 +1548,16 @@ cmd_rebuild() {
         echo ""
       fi
       if [ "${#STRAY_DOCS[@]}" -gt 0 ] || [ "${#ROOT_STRAY_R1[@]}" -gt 0 ]; then
-        echo "### 游离内容文档（规则1，AI 收敛到 docs/ 对应文档）"
-        echo ""
-        for f in "${STRAY_DOCS[@]}" "${ROOT_STRAY_R1[@]}"; do
-          echo "- $f"
-        done
-        echo ""
+        report_items "游离内容文档（规则1，AI 收敛到 docs/ 对应文档）" "" "${STRAY_DOCS[@]}" "${ROOT_STRAY_R1[@]}"
       fi
       if [ "${#ROOT_STRAY_R2[@]}" -gt 0 ]; then
-        echo "### 根目录非规范项（规则2，AI 核对归属）"
-        echo ""
-        echo "实现模块按服务对象和交付形态归入 apps/、businesses/ 或 tools/。配置随所属项目存放，运营资产归入 assets/ 对应目录。归位后同步更新引用。"
-        echo ""
-        for f in "${ROOT_STRAY_R2[@]}"; do
-          echo "- $f"
-        done
-        echo ""
+        report_items "根目录非规范项（规则2，AI 核对归属）" "实现模块按服务对象和交付形态归入 apps/、businesses/ 或 tools/。配置随所属项目存放，运营资产归入 assets/ 对应目录。归位后同步更新引用。" "${ROOT_STRAY_R2[@]}"
       fi
       if [ "${#ASSETS_STRAY[@]}" -gt 0 ]; then
-        echo "### assets/ 待归位（规则2，配置随所属项目，其余按四类归位）"
-        echo ""
-        for f in "${ASSETS_STRAY[@]}"; do
-          echo "- $f"
-        done
-        echo ""
+        report_items "assets/ 待归位（规则2，配置随所属项目，其余按四类归位）" "" "${ASSETS_STRAY[@]}"
       fi
       if [ "${#ARCHITECTURE_STRAY[@]}" -gt 0 ]; then
-        echo "### architecture/ 根目录待收敛项"
-        echo ""
-        echo "> 当前架构根目录保留 README.md、architecture.md、data-model.md、runtime.md 和 adrs/。将当前有效事实合并到三份当前架构文档；历史决策进入 architecture/adrs/；操作手册进入 assets/manuals/，配置随所属项目存放。"
-        echo ""
-        for f in "${ARCHITECTURE_STRAY[@]}"; do
-          echo "- $f"
-        done
-        echo ""
+        report_items "architecture/ 根目录待收敛项" "> 当前架构根目录保留 README.md、architecture.md、data-model.md、runtime.md 和 adrs/。将当前有效事实合并到三份当前架构文档；历史决策进入 architecture/adrs/；操作手册进入 assets/manuals/，配置随所属项目存放。" "${ARCHITECTURE_STRAY[@]}"
       fi
     } > "$REPORT"
     ok "已生成迁移报告: ${REPORT}（AI 处理完成后删除本文件）"

@@ -248,13 +248,10 @@ SpecRocket/                      ← 本仓库
 ./spec-rocket migrate [项目路径]     # 默认当前目录
 ```
 脚本扫描并处理结构层：
-- **读取框架版本线索**：读取根目录 `README.md` 顶部的“SpecRocket 框架版本”并写入迁移报告；缺失时仍按实际目录结构识别。完成迁移后更新 README 中的版本号
-- **迁移 sprint 容器**：`docs/sprints/sprint-NNN_xxx/` → `sprints/sp-NNN-xxx/docs/`（重命名 + 改路径；检测旧版文件 `ux-flows.md` / `ui-wireframes.md` / `user-journey-flows.md` 报告由 AI 转移）
-- **迁移模块规格**：`{apps|businesses|tools}/*/specs/SPEC-{APP|BIZ|TOOL}-NNN_xxx/` → 按 spec 头部「基于冲刺」字段归入 `sprints/sp-NNN-xxx/specs/spec-NNN-xxx/`（脚本报告，AI 执行内容转移 + 重新编号）
-- **迁移历代架构结构**：`ADR/ADR-NNN_xxx.md` → `architecture/adrs/adr-YYYYMMDD-xxx.md`；3.x `adrs/adr-*/` 三文件目录 → `architecture/adrs/adr-*.legacy/`，完整保留后由 AI 提炼为单文件 ADR，并把当前有效结果收敛进 `architecture/*.md`
-- **扫描旧规格阶段语义**：已有 `requirements.md` 缺少“架构落地边界”时只报告，不由脚本猜测；AI 结合代码、上下游规格和验收记录补齐架构基线、进入状态、实现程度、退出状态、临时实现与收口责任
-- **清理废弃目录**：`sprint-000_initial/`（纯模板直接删；含内容转 `.legacy` 待转移）；根目录 `ssot-convention*.md` 归档到 `assets/archive/`；根目录旧 `archive/` 合并到该处，冲突由 AI 处理
-- **处理遗留 LICENSE**：模板默认许可证（MIT + Toketec 署名）→ `assets/archive/`；自定义证书 → 保留
+- **读取框架版本线索**：读取根目录 `README.md` 顶部的“SpecRocket 框架版本”并写入迁移报告；缺失时仍按实际目录结构识别
+- **迁移历代架构结构**：`ADR/ADR-NNN_xxx.md` → `architecture/adrs/adr-YYYYMMDD-xxx.md`；`adrs/adr-*.md` → `architecture/adrs/`；3.x `adrs/adr-*/` 三文件目录 → `architecture/adrs/adr-*.legacy/`，完整保留后由 AI 提炼为单文件 ADR，并把当前有效结果收敛进 `architecture/*.md`
+- **处理旧资产目录**：根目录旧 `archive/` 合并到 `assets/archive/`，`api/` `manual/` `standards/` 并入 `assets/` 对应目录，冲突由 AI 处理
+- 旧 sprint 容器、模块 specs、旧规范 `ssot-convention*.md`、旧规格语义补齐与默认许可证等属于 SpecRocket 旧骨架特征：命中识别表后直接走「升级」，不会进入重构
 - **扫描 visual-design 混入业务设计**：检测 `docs/visual-design.md` 中疑似业务形态（页面/布局/内容/线框关键词）→ 报告 AI 转移到 `sprints/*/docs/prototypes/prototypes.md`，visual-design.md 只留审美边界
 - **扫描游离文档**：docs/ 全递归（排除 sprints/）+ 根目录非白名单内容 → 报告收敛
 - **扫描根目录非规范项**：报告待归位项。实现模块按服务对象和交付形态归类，配置随所属项目存放，运营资产进入 `assets/` 对应目录。检测到 `assets/README.md` 或 `architecture/runtime.md` 仍引用旧配置目录时，在迁移报告中逐份列出。
