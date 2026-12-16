@@ -222,10 +222,12 @@ SpecRocket/                      ← 本仓库
 
 | 类别 | 范围 | 升级动作 |
 |:--|:--|:--|
-| A 框架所有 | `AGENTS.md`、`CLAUDE.md`、`.gitignore`、`docs/README.md`、`architecture/README.md`、`sprints/README.md`、`assets/README.md`、`sprints/_template/**`、`architecture/adrs/_template.md`、`.gitkeep` | 最新模板占位符实例化后整文件覆盖；被替换的旧行写入报告 |
+| A 框架所有 | `AGENTS.md`、`CLAUDE.md`、`docs/README.md`、`architecture/README.md`、`sprints/README.md`、`assets/README.md`、`sprints/_template/**`、`architecture/adrs/_template.md`、`.gitkeep` | 最新模板占位符实例化后整文件覆盖；被替换的旧行写入报告 |
 | B 内容底稿 | `docs/{product-overview,non-functional-reqs,visual-design,whitepaper}.md`、`architecture/{architecture,data-model,runtime}.md`、`README.md` | 缺失 / 空 → 从模板补齐；已存在 → 章节大纲对齐（一致就不动）；`README.md` 允许按需原位更新 / 补充子节 / 适度美化（保留五个基本章节标题与顺序） |
 | C 冻结 / 项目内容 | 既有 sprint docs、规格四文件、既有 ADR、业务代码 | 正文不改；只允许按路径映射搬迁改名与引用路径同步 |
 | D 废弃骨架 / 历史残留 | 旧 `ADR/_template`、`adrs/_template`、`docs/sprints/_template`、`{apps|businesses|tools}/_template`、`assets/configs`、`assets/state`、`*.legacy*`、`ssot-convention*.md`、旧 `MIGRATION-REPORT.md`、默认 MIT 许可证等 | 纯旧模板删除；含项目内容的整体移入 `assets/archive/legacy-migration/`（只搬不改）；未知项只报告 |
+
+**`.gitignore` 不纳入迁移**：模板里虽有初始 `.gitignore`，但各项目忽略项随开发进展各不相同，升级与重构都不读取、不覆盖、不校验它，由项目自行维护。
 
 **脚本内嵌各代路径映射：** 2.x `docs/sprints/sprint-NNN_*` → `sprints/sp-NNN-*`；`{apps|businesses|tools}/*/specs/SPEC-*` → 归属冲刺 `specs/spec-*`（解析「基于冲刺」字段，解析不出记阻断项）；`ADR/ADR-NNN_*` → `architecture/adrs/adr-*`；3.x `adrs/adr-*/` 三文件目录整体归档 `assets/archive/legacy-migration/adrs/`。目标路径已存在时升级中止并列冲突，不覆盖。
 
@@ -310,7 +312,7 @@ AI 在动手前先读项目——**理解是保持的前提，不知道原有设
 
 **第 4 步：重构（脚本 + AI）**
 
-- **补齐新骨架**：补齐缺失的 `AGENTS.md`、`.gitignore`、`docs/*`、`architecture/*`、`sprints/README.md`、`apps|businesses|tools/` 下的 `.gitkeep` 和 `assets/` 骨架文件，保留已有业务内容。
+- **补齐新骨架**：补齐缺失的 `AGENTS.md`、`docs/*`、`architecture/*`、`sprints/README.md`、`apps|businesses|tools/` 下的 `.gitkeep` 和 `assets/` 骨架文件，保留已有业务内容。
 - **归位实现模块**：把根目录或非规范位置的实现模块，按「目录归类判定」节归入 `apps/` / `businesses/` / `tools/`（**证据优先，禁止按名称**）；每个子目录直接放一个项目，沿用其框架结构或配置与镜像构建结构；移动后同步更新构建脚本、部署编排、CI 与文档中的路径。把旧 `assets/configs/` 或根目录 `config/` 的配置按引用关系并入所属项目，并同步配置路径和引用。按报告更新 `assets/README.md` 和 `architecture/runtime.md` 中的旧指引，保留有效的项目专属内容。
 - **整理运营资产**：按四类目录归位；根目录旧 `archive/` 和 `assets/archive/` 有同名内容时，保留各版本至确认去向后再合并。
 - **收敛当前架构**：结合代码、数据迁移、部署配置和旧 ADR，填写三份当前文档并删除模板占位。三份文档必须共同构成当前架构 SSOT，而不是 ADR 索引、执行摘要或链接集合：

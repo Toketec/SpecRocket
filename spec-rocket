@@ -123,7 +123,6 @@ manifest_a_files() {
   cat <<'EOF'
 AGENTS.md
 CLAUDE.md
-.gitignore
 docs/README.md
 architecture/README.md
 sprints/README.md
