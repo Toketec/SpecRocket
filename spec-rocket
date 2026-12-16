@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # ============================================================
 # SpecRocket CLI — init / update / migrate
-# 规格驱动开发（SDD）框架的命令入口 (v5.2.2)
+# 规格驱动开发（SDD）框架的命令入口 (v5.3.0)
 # Usage:
 #   ./spec-rocket init [项目名]    # 初始化新项目（兼容 init.sh）
 #   ./spec-rocket update          # 更新当前 Skill checkout（标准安装器兜底）
-#   ./spec-rocket migrate [路径]   # 项目重构：介入 → 理解 → 保持 → 重构（不区分是否 SpecRocket 项目）
+#   ./spec-rocket migrate [路径]   # 自动分流：SpecRocket 项目升级骨架 / 其他项目重构
 #   ./spec-rocket help            # 帮助
 # ============================================================
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VERSION="5.2.2"
+VERSION="5.3.0"
 TEMPLATE="$SCRIPT_DIR/template"
 
 # ---------- 颜色 ----------
@@ -90,7 +90,913 @@ cmd_update() {
 # 重构原则：转移 → 收敛 → 保留 → 删除；最终目录结构零残留
 # 内容层（理解项目/转移语义内容/保持原有设计）由 AI 斜杠命令按 SKILL.md 规则执行
 # ============================================================
+# ============================================================
+# migrate 分轨：detect_project → 命中走升级 / 未命中走重构
+# 升级：脚本确定性对齐最新 template 骨架；规格四文件冻结（sha256 门禁）
+# ============================================================
+
+hash_stdin() {
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 | awk '{print $1}'
+  else
+    sha256sum | awk '{print $1}'
+  fi
+}
+
+hash_file() {
+  if [ ! -f "$1" ]; then return 1; fi
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    sha256sum "$1" | awk '{print $1}'
+  fi
+}
+
+upgrade_state_dir() {
+  local tmp="${TMPDIR:-/tmp}"
+  tmp="${tmp%/}"
+  printf '%s/specrocket-upgrade-%s' "$tmp" "$(printf '%s' "$1" | hash_stdin | cut -c1-16)"
+}
+
+# >>> SPECROCKET-MANIFEST >>>
+manifest_a_files() {
+  cat <<'EOF'
+AGENTS.md
+CLAUDE.md
+.gitignore
+docs/README.md
+architecture/README.md
+sprints/README.md
+assets/README.md
+architecture/adrs/_template.md
+apps/.gitkeep
+businesses/.gitkeep
+tools/.gitkeep
+assets/interfaces/.gitkeep
+assets/standards/.gitkeep
+assets/manuals/.gitkeep
+assets/archive/.gitkeep
+EOF
+}
+
+manifest_b_files() {
+  cat <<'EOF'
+README.md
+docs/product-overview.md
+docs/non-functional-reqs.md
+docs/visual-design.md
+docs/whitepaper.md
+architecture/architecture.md
+architecture/data-model.md
+architecture/runtime.md
+EOF
+}
+
+manifest_move_ops() {
+  # 旧目录|新目录
+  cat <<'EOF'
+api|assets/interfaces
+manual|assets/manuals
+standards|assets/standards
+EOF
+}
+# <<< SPECROCKET-MANIFEST <<<
+
+# ---------- 判定：命中（SpecRocket 项目）返回 0；未命中返回 1 ----------
+detect_project() {
+  local dir sp d f
+  if [ -f sprints/_template/specs/_template/requirements.md ] \
+    && [ -f sprints/_template/specs/_template/plan.md ] \
+    && [ -f sprints/_template/specs/_template/tasks.md ] \
+    && [ -f sprints/_template/specs/_template/check.md ]; then
+    return 0
+  fi
+  if [ -f architecture/architecture.md ] && [ -f architecture/data-model.md ] \
+    && [ -f architecture/runtime.md ] && [ -d architecture/adrs ]; then
+    return 0
+  fi
+  [ -f ADR/_template/ADR.md ] && return 0
+  [ -f adrs/_template/architecture.md ] && return 0
+  if [ -d adrs ]; then
+    for d in adrs/adr-*; do
+      [ -d "$d" ] || continue
+      [ -f "$d/architecture.md" ] && return 0
+    done
+  fi
+  [ -f docs/sprints/_template/SPRINT-features.md ] && return 0
+  for dir in apps businesses tools; do
+    if [ -f "$dir/_template/specs/requirements.md" ]; then return 0; fi
+  done
+  if [ -f AGENTS.md ] && head -1 AGENTS.md | grep -Eq '^#[[:space:]].+[[:space:]]—[[:space:]]AGENTS\.md[[:space:]]*$'; then
+    return 0
+  fi
+  if [ -f README.md ] && grep -q '^> \*\*SpecRocket 框架版本\*\*' README.md; then
+    return 0
+  fi
+  if [ -f LICENSE ] && head -1 LICENSE | grep -q '^MIT License$' && grep -q 'Toketec' LICENSE; then
+    return 0
+  fi
+  for d in docs/sprints/sprint-* sprints/sp-*; do
+    [ -d "$d" ] && return 0
+  done
+  for dir in apps businesses tools; do
+    for sp in "$dir"/*/specs/SPEC-*; do
+      [ -d "$sp" ] && return 0
+    done
+  done
+  for f in ssot-convention*.md; do
+    [ -f "$f" ] && return 0
+  done
+  if [ -f docs/product-overview.md ] && [ -f docs/non-functional-reqs.md ] \
+    && [ -f docs/visual-design.md ] && [ -f docs/whitepaper.md ]; then
+    return 0
+  fi
+  return 1
+}
+
+project_name_of() {
+  local pname=""
+  if [ -f AGENTS.md ]; then
+    pname=$(sed -n '1s/^# \(.*\) — AGENTS\.md$/\1/p' AGENTS.md)
+  fi
+  case "$pname" in ""|"{项目名}") pname="" ;; esac
+  if [ -z "$pname" ] && [ -f README.md ]; then
+    pname=$(sed -n '1s/^# //p' README.md)
+  fi
+  case "$pname" in ""|"{Project Name}"|"{项目名}") pname="" ;; esac
+  [ -n "$pname" ] || pname=$(basename "$PROJECT_ABS")
+  printf '%s' "$pname"
+}
+
+instantiate_template() {
+  awk -v name="$2" '
+    function repl(s, tok, pos) {
+      while ((pos = index(s, tok)) > 0) {
+        s = substr(s, 1, pos - 1) name substr(s, pos + length(tok))
+      }
+      return s
+    }
+    { print repl(repl($0, "{项目名}"), "{Project Name}") }
+  ' "$1"
+}
+
+outline_of() {
+  awk '
+    /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
+    fence { next }
+    /^#{2,3}[[:space:]]/ { line = $0; sub(/[[:space:]]+$/, "", line); print line }
+  ' "$1"
+}
+
+hash_tree() {
+  local files=() f
+  while IFS= read -r -d '' f; do
+    files+=("$f")
+  done < <(find . \( -name .git -o -name node_modules -o -name dist -o -name build -o -name target -o -name .venv -o -name __pycache__ \) -prune -o -type f ! -name .DS_Store -print0 2>/dev/null)
+  if [ ${#files[@]} -eq 0 ]; then
+    return 0
+  fi
+  if command -v shasum >/dev/null 2>&1; then
+    printf '%s\0' "${files[@]}" | xargs -0 shasum -a 256 2>/dev/null | sort -k2
+  else
+    printf '%s\0' "${files[@]}" | xargs -0 sha256sum 2>/dev/null | sort -k2
+  fi
+}
+
+collect_frozen_hashes() {
+  local f
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    printf '%s  %s\n' "$(hash_file "$f")" "$f"
+  done < <(find . \( -path ./.git -o -path ./node_modules -o -path ./assets/archive \) -prune -o -type f \( -name requirements.md -o -name plan.md -o -name tasks.md -o -name check.md \) -not -path '*/_template/*' -print 2>/dev/null | sort)
+}
+
+log_action() {
+  printf '%s\n' "$1" >> "$STATE_DIR/actions.log"
+}
+
+backup_existing() {
+  local rel="$1" b="$STATE_DIR/backup/files/$1"
+  [ -e "$rel" ] || return 0
+  if [ -d "$rel" ]; then
+    mkdir -p "$STATE_DIR/backup/dirs"
+    tar -C "$PROJECT_ABS" -cf "$STATE_DIR/backup/dirs/$(printf '%s' "$rel" | tr '/' '_').tar" "$rel" 2>/dev/null || true
+  else
+    mkdir -p "$(dirname "$b")"
+    cp -p "$rel" "$b" 2>/dev/null || true
+  fi
+}
+
+rollback_upgrade() {
+  local line act rest a b bk
+  if [ -f "$STATE_DIR/actions.log" ]; then
+    while IFS= read -r line; do
+      act="${line%%|*}"; rest="${line#*|}"
+      case "$act" in
+        mv)
+          a="${rest%%|*}"; b="${rest#*|}"
+          if [ -e "$b" ] && [ ! -e "$a" ]; then
+            mkdir -p "$(dirname "$a")"
+            mv "$b" "$a"
+          fi
+          ;;
+        write)
+          a="$rest"; bk="$STATE_DIR/backup/files/$a"
+          if [ -f "$bk" ]; then cp -p "$bk" "$a"; else rm -f "$a"; fi
+          ;;
+        del)
+          a="$rest"; bk="$STATE_DIR/backup/files/$a"
+          if [ -f "$bk" ]; then
+            mkdir -p "$(dirname "$a")"; cp -p "$bk" "$a"
+          elif [ -f "$STATE_DIR/backup/dirs/$(printf '%s' "$a" | tr '/' '_').tar" ]; then
+            tar -C "$PROJECT_ABS" -xf "$STATE_DIR/backup/dirs/$(printf '%s' "$a" | tr '/' '_').tar" 2>/dev/null || true
+          fi
+          ;;
+        dirwrite)
+          a="$rest"
+          rm -rf "$a"
+          if [ -f "$STATE_DIR/backup/dirs/$(printf '%s' "$a" | tr '/' '_').tar" ]; then
+            tar -C "$PROJECT_ABS" -xf "$STATE_DIR/backup/dirs/$(printf '%s' "$a" | tr '/' '_').tar" 2>/dev/null || true
+          fi
+          ;;
+      esac
+    done < <(awk '{a[NR]=$0} END{for(i=NR;i>0;i--) print a[i]}' "$STATE_DIR/actions.log")
+  fi
+  rm -rf "$STATE_DIR"
+}
+
+rel_move() {
+  local src="$1" dst="$2"
+  if [ -e "$dst" ]; then
+    err "升级中止：目标路径已存在 ${dst}（来自 ${src}）"
+    exit 1
+  fi
+  mkdir -p "$(dirname "$dst")"
+  mv "$src" "$dst"
+  log_action "mv|$src|$dst"
+  CHANGED_PATHS+=("$src" "$dst")
+}
+
+archive_move() {
+  local src="$1" dst="$2"
+  if [ -e "$dst" ]; then
+    err "升级中止：归档目标已存在 ${dst}（来自 ${src}）"
+    exit 1
+  fi
+  mkdir -p "$(dirname "$dst")"
+  mv "$src" "$dst"
+  log_action "mv|$src|$dst"
+  CHANGED_PATHS+=("$src" "$dst")
+}
+
+delete_path() {
+  local p="$1"
+  backup_existing "$p"
+  rm -rf "$p"
+  log_action "del|$p"
+  CHANGED_PATHS+=("$p")
+}
+
+merge_dir_into() {
+  local src="$1" dst="$2" e base
+  [ -d "$src" ] || return 0
+  mkdir -p "$dst"
+  for e in "$src"/*; do
+    [ -e "$e" ] || continue
+    base=$(basename "$e")
+    case "$base" in .gitkeep|.DS_Store) rm -f "$e"; continue ;; esac
+    if [ -e "$dst/$base" ]; then
+      err "升级中止：$dst/$base 已存在（来自 ${e}）"
+      exit 1
+    fi
+    mv "$e" "$dst/$base"
+    log_action "mv|$e|$dst/$base"
+    CHANGED_PATHS+=("$e" "$dst/$base")
+  done
+  rmdir "$src" 2>/dev/null || true
+}
+
+# ---------- 路径迁移：一次性覆盖 2.x ~ 5.x 旧结构 ----------
+upgrade_paths() {
+  local d entry base new sd sp specsdir f dir name target ref
+  # v2.x: docs/sprints/sprint-NNN_xxx/ → sprints/sp-NNN-xxx/{docs,specs}/
+  if [ -d docs/sprints ]; then
+    for d in docs/sprints/sprint-*; do
+      [ -d "$d" ] || continue
+      case "$d" in *.legacy) continue ;; esac
+      base=$(basename "$d")
+      if [ "$base" = "sprint-000_initial" ]; then
+        archive_move "$d" "assets/archive/legacy-migration/docs-sprints/sprint-000_initial"
+        continue
+      fi
+      new=$(printf '%s' "$base" | sed 's/^sprint-/sp-/; s/_/-/g')
+      if [ -d "sprints/$new" ]; then
+        err "升级中止：目标 sprints/$new 已存在（来自 ${d}）"
+        exit 1
+      fi
+      mkdir -p "sprints/$new"
+      if [ -d "$d/specs" ]; then
+        rel_move "$d/specs" "sprints/$new/specs"
+      fi
+      for entry in "$d"/*; do
+        [ -e "$entry" ] || continue
+        [ "$(basename "$entry")" = "specs" ] && continue
+        rel_move "$entry" "sprints/$new/docs/$(basename "$entry")"
+      done
+      rmdir "$d" 2>/dev/null || true
+      MIGRATED_NOTES+=("$d/ → sprints/$new/")
+    done
+  fi
+  # 模板目录由 upgrade_deprecated 删除；仅清理空容器
+  rmdir docs/sprints 2>/dev/null || true
+
+  # v2.x: ADR/ADR-NNN_xxx.md → architecture/adrs/adr-YYYYMMDD-xxx.md
+  if [ -d ADR ]; then
+    mkdir -p architecture/adrs
+    for f in ADR/ADR-*.md; do
+      [ -f "$f" ] || continue
+      base=$(basename "$f")
+      name=$(printf '%s' "$base" | sed 's/^ADR-//; s/\.md$//; s/_/-/g' | tr '[:upper:]' '[:lower:]')
+      target="architecture/adrs/adr-$(date +%Y%m%d)-$name.md"
+      rel_move "$f" "$target"
+    done
+    while IFS= read -r f; do
+      [ -f "$f" ] || continue
+      case "$f" in ADR/_template/*) continue ;; esac
+      archive_move "$f" "assets/archive/legacy-migration/$f"
+    done < <(find ADR -mindepth 1 -maxdepth 1 -type f 2>/dev/null)
+  fi
+
+  # v3.x: adrs/adr-*.md → architecture/adrs/；adrs/adr-*/ 三文件目录整体归档
+  if [ -d adrs ]; then
+    mkdir -p architecture/adrs
+    for f in adrs/adr-*.md; do
+      [ -f "$f" ] || continue
+      rel_move "$f" "architecture/adrs/$(basename "$f")"
+    done
+    for d in adrs/adr-*; do
+      [ -d "$d" ] || continue
+      archive_move "$d" "assets/archive/legacy-migration/adrs/$(basename "$d")"
+    done
+    while IFS= read -r f; do
+      [ -f "$f" ] || continue
+      archive_move "$f" "assets/archive/legacy-migration/$f"
+    done < <(find adrs -mindepth 1 -maxdepth 1 -type f 2>/dev/null)
+  fi
+
+  # v2.x: 模块内 specs/SPEC-* → 归属冲刺 sprints/sp-NNN-*/specs/spec-NNN-xxx/
+  for dir in apps businesses tools; do
+    [ -d "$dir" ] || continue
+    for specsdir in "$dir"/*/specs; do
+      [ -d "$specsdir" ] || continue
+      for sp in "$specsdir"/SPEC-*; do
+        [ -d "$sp" ] || continue
+        ref=$(grep -m1 -E '基于冲刺' "$sp/requirements.md" 2>/dev/null | sed -n 's/.*sprint-\([0-9][0-9]*\).*/\1/p' || true)
+        sd=""
+        if [ -n "$ref" ]; then
+          for sd_cand in sprints/sp-"$ref"-*; do
+            if [ -d "$sd_cand" ]; then sd="$sd_cand"; break; fi
+          done
+        fi
+        if [ -z "$sd" ]; then
+          BLOCKERS+=("模块规格 $sp/ 无法解析「基于冲刺」或对应冲刺容器不存在，未迁移，请人工确认")
+          continue
+        fi
+        base=$(basename "$sp")
+        name=$(printf '%s' "$base" | sed -E 's/^SPEC-(APP|BIZ|TOOL)-//; s/_/-/g' | tr '[:upper:]' '[:lower:]')
+        target="$sd/specs/spec-$name"
+        if [ -e "$target" ]; then
+          BLOCKERS+=("模块规格 $sp/ 目标 $target 已存在，未迁移")
+          continue
+        fi
+        rel_move "$sp" "$target"
+      done
+      rmdir "$specsdir" 2>/dev/null || true
+    done
+  done
+
+  # 根目录运营资产目录 → assets/
+  while IFS='|' read -r f dir; do
+    [ -n "$f" ] || continue
+    if [ -d "$f" ] && [ ! -L "$f" ]; then
+      merge_dir_into "$f" "$dir"
+    fi
+  done < <(manifest_move_ops)
+  # 根目录旧 archive/ → assets/archive/
+  if [ -L archive ]; then
+    REPORT_NOTES+=("根目录 archive/ 是符号链接，未处理，请人工核对")
+  elif [ -d archive ]; then
+    merge_dir_into archive assets/archive
+  fi
+}
+
+# ---------- 废弃骨架与历史残留 ----------
+upgrade_deprecated() {
+  local p f
+  # 纯旧模板目录 → 删除
+  for p in ADR/_template adrs/_template docs/sprints/_template apps/_template businesses/_template tools/_template; do
+    if [ -d "$p" ]; then
+      delete_path "$p"
+      DELETED+=("$p/")
+    fi
+  done
+  if [ -d docs/sprints ] && [ -z "$(ls -A docs/sprints | grep -v '^\.gitkeep$' || true)" ]; then
+    if [ -f docs/sprints/.gitkeep ]; then
+      delete_path docs/sprints/.gitkeep
+    fi
+    rmdir docs/sprints 2>/dev/null || true
+  fi
+  for p in ADR adrs; do
+    rmdir "$p" 2>/dev/null || true
+  done
+
+  if [ -d assets/configs ]; then
+    if [ -z "$(ls -A assets/configs | grep -v '^\.gitkeep$' || true)" ]; then
+      delete_path assets/configs
+      DELETED+=("assets/configs/")
+    else
+      archive_move assets/configs "assets/archive/legacy-migration/assets/configs"
+      REPORT_NOTES+=("assets/configs/ 含配置内容，已整体归档到 assets/archive/legacy-migration/assets/configs/，请核对归属后并入所属项目")
+    fi
+  fi
+  if [ -d assets/state ]; then
+    if [ -z "$(ls -A assets/state | grep -v '^\.gitkeep$' || true)" ]; then
+      delete_path assets/state
+      DELETED+=("assets/state/")
+    else
+      archive_move assets/state "assets/archive/legacy-migration/assets/state"
+      REPORT_NOTES+=("assets/state/ 含历史状态内容，已整体归档到 assets/archive/legacy-migration/assets/state/，请核对后归位必要信息")
+    fi
+  fi
+
+  # 历史 .legacy 残留、旧报告、旧规范 → 整体归档（只搬不改）
+  for p in AGENTS.legacy.md CLAUDE.legacy.md MIGRATION-REPORT.md UPGRADE-REPORT.md \
+    sprints/_template.legacy-v3 architecture/adrs/legacy-v2-template architecture/adrs/legacy-v3-template; do
+    if [ -e "$p" ]; then
+      archive_move "$p" "assets/archive/legacy-migration/$p"
+    fi
+  done
+  while IFS= read -r f; do
+    [ -e "$f" ] || continue
+    archive_move "$f" "assets/archive/legacy-migration/${f#./}"
+  done < <(find . -path ./.git -prune -o -path ./node_modules -prune -o -path ./assets/archive/legacy-migration -prune -o -name '*.legacy*' -print 2>/dev/null)
+  for p in ssot-convention*.md; do
+    [ -f "$p" ] || continue
+    archive_move "$p" "assets/archive/legacy-migration/$p"
+  done
+  if [ -f LICENSE ] && head -1 LICENSE | grep -q '^MIT License$' && grep -q 'Toketec' LICENSE; then
+    archive_move LICENSE "assets/archive/legacy-migration/LICENSE"
+  fi
+  find . -name .DS_Store -not -path './.git/*' -delete 2>/dev/null || true
+}
+
+# ---------- 骨架对齐 + B 类章节对齐工单 ----------
+upgrade_skeleton() {
+  local rel tmp old_diff out_tpl out_cur missing extra
+  local pname="$PROJECT_NAME"
+
+  while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    [ -f "$TEMPLATE/$rel" ] || continue
+    tmp="$STATE_DIR/tmp.$$"
+    instantiate_template "$TEMPLATE/$rel" "$pname" > "$tmp"
+    if [ -f "$rel" ] && cmp -s "$rel" "$tmp"; then
+      rm -f "$tmp"
+      continue
+    fi
+    if [ -f "$rel" ]; then
+      backup_existing "$rel"
+      old_diff=$(diff -U0 "$rel" "$tmp" 2>/dev/null | awk '/^--- / || /^\+\+\+ / || /^@@ / { next } /^-/ { print }' || true)
+      if [ -n "$old_diff" ]; then
+        {
+          echo "### \`$rel\`"
+          echo '~~~~diff'
+          printf '%s\n' "$old_diff"
+          echo '~~~~'
+          echo ""
+        } >> "$STATE_DIR/a-diff.md"
+      fi
+      log_action "write|$rel"
+    else
+      log_action "write|$rel"
+    fi
+    mkdir -p "$(dirname "$rel")"
+    mv "$tmp" "$rel"
+    CHANGED_A+=("$rel")
+  done < <(manifest_a_files)
+
+  if [ -d "$TEMPLATE/sprints/_template" ]; then
+    if [ ! -d sprints/_template ] || ! diff -qr "$TEMPLATE/sprints/_template" sprints/_template >/dev/null 2>&1; then
+      backup_existing "sprints/_template"
+      rm -rf sprints/_template
+      mkdir -p sprints
+      cp -R "$TEMPLATE/sprints/_template" sprints/_template
+      log_action "dirwrite|sprints/_template"
+      CHANGED_A+=("sprints/_template/")
+    fi
+  fi
+
+  while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    [ -f "$TEMPLATE/$rel" ] || continue
+    if [ ! -f "$rel" ] || [ ! -s "$rel" ]; then
+      tmp="$STATE_DIR/tmp.$$"
+      instantiate_template "$TEMPLATE/$rel" "$pname" > "$tmp"
+      log_action "write|$rel"
+      mkdir -p "$(dirname "$rel")"
+      mv "$tmp" "$rel"
+      B_FILLED+=("$rel")
+      continue
+    fi
+    instantiate_template "$TEMPLATE/$rel" "$pname" > "$STATE_DIR/outline-tpl.$$"
+    outline_of "$rel" > "$STATE_DIR/outline-cur.$$"
+    outline_of "$STATE_DIR/outline-tpl.$$" > "$STATE_DIR/outline-tpl.$$.n"
+    if ! diff -q "$STATE_DIR/outline-cur.$$" "$STATE_DIR/outline-tpl.$$.n" >/dev/null 2>&1; then
+      missing=$(diff "$STATE_DIR/outline-cur.$$" "$STATE_DIR/outline-tpl.$$.n" 2>/dev/null | grep '^>' | sed 's/^> //' || true)
+      extra=$(diff "$STATE_DIR/outline-cur.$$" "$STATE_DIR/outline-tpl.$$.n" 2>/dev/null | grep '^<' | sed 's/^< //' || true)
+      {
+        echo "## $rel"
+        echo ""
+        echo "**模板章节大纲（对齐目标，## / ### 顺序与标题须一致）：**"
+        echo '```'
+        cat "$STATE_DIR/outline-tpl.$$.n"
+        echo '```'
+        echo ""
+        echo "**当前项目章节大纲：**"
+        echo '```'
+        cat "$STATE_DIR/outline-cur.$$"
+        echo '```'
+        echo ""
+        echo "**缺失的模板章节（当前项目缺少）：**"
+        if [ -n "$missing" ]; then printf '%s\n' "$missing" | sed 's/^/- /'; else echo "- 无"; fi
+        echo ""
+        echo "**多余或改名的章节（当前项目比模板多）：**"
+        if [ -n "$extra" ]; then printf '%s\n' "$extra" | sed 's/^/- /'; else echo "- 无"; fi
+        echo ""
+        echo "对齐要求：只做章节搬移 / 合并 / 补齐，不改写已有同名章节正文；缺失章节按模板标题与正文补入；完成后保存该文件。"
+        echo ""
+      } >> "$TICKETS_MD"
+      TICKET_FILES+=("$rel")
+    fi
+    rm -f "$STATE_DIR/outline-tpl.$$" "$STATE_DIR/outline-cur.$$" "$STATE_DIR/outline-tpl.$$.n"
+  done < <(manifest_b_files)
+}
+
+# ---------- 验收 ----------
+verify_upgrade() {
+  local failures=() rel tpl cur e base a p f matched
+  local fail_file="$STATE_DIR/failures.md"
+  : > "$fail_file"
+
+  # 1. A 类骨架与最新模板一致
+  while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    tpl="$STATE_DIR/expect-a.$$"
+    instantiate_template "$TEMPLATE/$rel" "$PROJECT_NAME" > "$tpl"
+    if [ ! -f "$rel" ] || ! cmp -s "$rel" "$tpl"; then
+      failures+=("A 类骨架文件未与最新模板一致: $rel")
+    fi
+    rm -f "$tpl"
+  done < <(manifest_a_files)
+  if ! diff -qr "$TEMPLATE/sprints/_template" sprints/_template >/dev/null 2>&1; then
+    failures+=("A 类骨架目录未与最新模板一致: sprints/_template/")
+  fi
+
+  # 2. B 类文档存在且章节大纲与模板一致
+  while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    if [ ! -s "$rel" ]; then
+      failures+=("B 类文档缺失或为空: $rel")
+      continue
+    fi
+    instantiate_template "$TEMPLATE/$rel" "$PROJECT_NAME" > "$STATE_DIR/expect-b.$$"
+    outline_of "$STATE_DIR/expect-b.$$" > "$STATE_DIR/expect-b.$$.n"
+    if ! diff -q <(outline_of "$rel") "$STATE_DIR/expect-b.$$.n" >/dev/null 2>&1; then
+      failures+=("B 类文档章节大纲与模板不一致: $rel")
+    fi
+    rm -f "$STATE_DIR/expect-b.$$" "$STATE_DIR/expect-b.$$.n"
+  done < <(manifest_b_files)
+
+  # 3. 冻结区（规格四文件）sha256 集合不变
+  collect_frozen_hashes > "$STATE_DIR/frozen.now"
+  if ! diff -q <(awk '{print $1}' "$STATE_DIR/frozen.sha" | sort) <(awk '{print $1}' "$STATE_DIR/frozen.now" | sort) >/dev/null 2>&1; then
+    failures+=("冻结规格四文件内容被修改或丢失（sha256 不一致）")
+  fi
+
+  # 4. 废弃骨架与历史残留零存在
+  for p in docs/sprints assets/configs assets/state ADR adrs MIGRATION-REPORT.md UPGRADE-REPORT.md \
+    AGENTS.legacy.md CLAUDE.legacy.md sprints/_template.legacy-v3 architecture/adrs/legacy-v2-template \
+    architecture/adrs/legacy-v3-template; do
+    if [ -e "$p" ]; then
+      failures+=("废弃骨架/残留路径仍存在: $p")
+    fi
+  done
+  for p in ssot-convention*.md; do
+    [ -f "$p" ] && failures+=("旧规范文件仍存在: $p")
+  done
+  while IFS= read -r f; do
+    [ -e "$f" ] || continue
+    failures+=("历史 .legacy 残留仍存在: $f")
+  done < <(find . -path ./.git -prune -o -path ./assets/archive/legacy-migration -prune -o -name '*.legacy*' -print 2>/dev/null)
+  for dir in apps businesses tools; do
+    if [ -d "$dir/_template" ]; then failures+=("旧模块模板目录仍存在: $dir/_template"); fi
+  done
+
+  # 5. 框架固定骨架区：多一个 / 少一个即失败
+  while IFS= read -r e; do
+    [ -n "$e" ] || continue
+    base=$(basename "$e")
+    case "$base" in README.md|product-overview.md|non-functional-reqs.md|visual-design.md|whitepaper.md|preview.html) ;; *) failures+=("docs/ 固定区存在非规范项: docs/$base") ;; esac
+  done < <(find docs -mindepth 1 -maxdepth 1 -print 2>/dev/null)
+  while IFS= read -r e; do
+    [ -n "$e" ] || continue
+    base=$(basename "$e")
+    case "$base" in README.md|architecture.md|data-model.md|runtime.md|adrs) ;; *) failures+=("architecture/ 固定区存在非规范项: architecture/$base") ;; esac
+  done < <(find architecture -mindepth 1 -maxdepth 1 -print 2>/dev/null)
+  while IFS= read -r e; do
+    [ -n "$e" ] || continue
+    base=$(basename "$e")
+    case "$base" in README.md|interfaces|standards|manuals|archive) ;; *) failures+=("assets/ 固定区存在非规范项: assets/$base") ;; esac
+  done < <(find assets -mindepth 1 -maxdepth 1 -print 2>/dev/null)
+  while IFS= read -r e; do
+    [ -n "$e" ] || continue
+    base=$(basename "$e")
+    case "$base" in README.md|_template|sp-*) ;; *) failures+=("sprints/ 固定区存在非规范项: sprints/$base") ;; esac
+  done < <(find sprints -mindepth 1 -maxdepth 1 -print 2>/dev/null)
+  for dir in apps businesses tools; do
+    if [ ! -d "$dir" ]; then failures+=("缺少实现域骨架目录: $dir/"); fi
+  done
+
+  # 6. 变更白名单：升级前后全项目 diff 只允许落在 A/B 类 + 路径映射 + D 类路径
+  {
+    manifest_a_files
+    manifest_b_files
+    echo "sprints/_template/*"
+    while IFS= read -r a; do
+      [ -n "$a" ] || continue
+      act="${a%%|*}"; rest="${a#*|}"
+      case "$act" in
+        mv)
+          echo "${rest%%|*}"; echo "${rest%%|*}/*"
+          echo "${rest#*|}"; echo "${rest#*|}/*"
+          ;;
+        write) echo "$rest" ;;
+        del|dirwrite) echo "$rest"; echo "$rest/*" ;;
+      esac
+    done < "$STATE_DIR/actions.log" 2>/dev/null
+  } | sort -u > "$STATE_DIR/allowed"
+
+  hash_tree > "$STATE_DIR/post.sha"
+  awk '
+    NR==FNR { p=substr($0,67); sub(/^\.\//,"",p); pre[p]=$1; next }
+    { p=substr($0,67); sub(/^\.\//,"",p); now[p]=$1 }
+    END {
+      for (p in now) if (!(p in pre) || pre[p] != now[p]) print p
+      for (p in pre) if (!(p in now)) print p
+    }
+  ' "$STATE_DIR/pre.sha" "$STATE_DIR/post.sha" | sort -u > "$STATE_DIR/changed.txt"
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    matched=0
+    while IFS= read -r a; do
+      [ -n "$a" ] || continue
+      case "$p" in $a) matched=1; break ;; esac
+    done < "$STATE_DIR/allowed"
+    if [ "$matched" != "1" ]; then
+      failures+=("变更超出白名单: $p")
+    fi
+  done < "$STATE_DIR/changed.txt"
+
+  # 7. 临时产物零残留 + 空目录
+  for p in UPGRADE-REPORT.md MIGRATION-REPORT.md .specrocket-*; do
+    if [ -e "$p" ]; then failures+=("临时产物残留: $p"); fi
+  done
+  while IFS= read -r f; do
+    failures+=("临时文件残留: $f")
+  done < <(find . -path ./.git -prune -o -type f \( -name '*.bak' -o -name '*.tmp' \) -print 2>/dev/null)
+  while IFS= read -r p; do
+    failures+=("空目录残留: $p")
+  done < <(find . -path ./.git -prune -o -type d -empty -print 2>/dev/null)
+
+  if [ ${#failures[@]} -gt 0 ]; then
+    warn "升级验收未通过（${#failures[@]} 项）："
+    for f in "${failures[@]}"; do echo "    - $f"; done
+    printf '%s\n' "${failures[@]}" > "$fail_file"
+    echo "  现场已保留，修正后重新运行 ./spec-rocket migrate"
+    return 1
+  fi
+
+  # 通过：更新 README 框架版本行
+  update_readme_version
+  ok "项目根 README 框架版本行已同步为 $VERSION"
+  return 0
+}
+
+update_readme_version() {
+  local tmp
+  [ -f README.md ] || return 0
+  tmp="$STATE_DIR/tmp-readme.$$"
+  if grep -q '^> \*\*SpecRocket 框架版本\*\*' README.md; then
+    awk -v ver="$VERSION" '
+      /^> \*\*SpecRocket 框架版本\*\*/ {
+        line=$0; sub(/[：:].*$/, "", line); print line "：" ver; next
+      }
+      { print }
+    ' README.md > "$tmp"
+  else
+    awk -v ver="$VERSION" '
+      BEGIN { done=0 }
+      {
+        if (!done && /^##[[:space:]]/) {
+          print "> **SpecRocket 框架版本**：" ver
+          print "> · [SpecRocket 项目](https://github.com/Toketec/SpecRocket)"
+          print ""
+          done=1
+        }
+        print
+      }
+      END {
+        if (!done) {
+          print ""
+          print "> **SpecRocket 框架版本**：" ver
+          print "> · [SpecRocket 项目](https://github.com/Toketec/SpecRocket)"
+        }
+      }
+    ' README.md > "$tmp"
+  fi
+  mv "$tmp" README.md
+}
+
+# ---------- 升级入口 ----------
+apply_upgrade() {
+  local f
+  STATE_DIR="$(upgrade_state_dir "$PROJECT_ABS")"
+  mkdir -p "$STATE_DIR/backup"
+  : > "$STATE_DIR/actions.log"
+  : > "$STATE_DIR/a-diff.md"
+  : > "$STATE_DIR/tickets.md"
+  echo applying > "$STATE_DIR/status"
+  TICKETS_MD="$STATE_DIR/tickets.md"
+  TICKET_FILES=()
+  CHANGED_A=()
+  B_FILLED=()
+  CHANGED_PATHS=()
+  MIGRATED_NOTES=()
+  DELETED=()
+  REPORT_NOTES=()
+  BLOCKERS=()
+
+  hash_tree > "$STATE_DIR/pre.sha"
+  collect_frozen_hashes > "$STATE_DIR/frozen.sha"
+
+  upgrade_paths
+  upgrade_deprecated
+  upgrade_skeleton
+
+  # 清理搬迁后遗留的空目录（框架要求零空目录残留）
+  local before after p
+  while true; do
+    before=$(find . -type d -empty -not -path './.git/*' -not -path './.git' 2>/dev/null | wc -l | tr -d ' ')
+    [ "$before" = "0" ] && break
+    find . -type d -empty -not -path './.git/*' -not -path './.git' -print0 2>/dev/null | while IFS= read -r -d '' p; do
+      rmdir "$p" 2>/dev/null || true
+    done
+    after=$(find . -type d -empty -not -path './.git/*' -not -path './.git' 2>/dev/null | wc -l | tr -d ' ')
+    [ "$after" = "$before" ] && break
+  done
+
+  # 生成升级报告
+  {
+    echo "# SpecRocket 升级报告"
+    echo ""
+    echo "- 项目：**$PROJECT_NAME**"
+    echo "- 目标版本：**$VERSION**（路径：SpecRocket 项目 → 升级）"
+    echo "- 规格四文件：冻结只读，仅路径搬迁，sha256 门禁校验（已记录 $(wc -l < "$STATE_DIR/frozen.sha" | tr -d ' ') 份）"
+    echo ""
+    echo "## 脚本已完成"
+    echo ""
+    if [ ${#MIGRATED_NOTES[@]} -gt 0 ]; then
+      echo "### 路径迁移"
+      for f in "${MIGRATED_NOTES[@]}"; do echo "- $f"; done
+      echo ""
+    fi
+    if [ ${#CHANGED_A[@]} -gt 0 ]; then
+      echo "### 骨架同步（A 类：以最新模板为准）"
+      for f in "${CHANGED_A[@]}"; do echo "- $f"; done
+      echo ""
+    fi
+    if [ ${#B_FILLED[@]} -gt 0 ]; then
+      echo "### 缺失内容文档已从模板补齐（B 类）"
+      for f in "${B_FILLED[@]}"; do echo "- $f"; done
+      echo ""
+    fi
+    if [ ${#DELETED[@]} -gt 0 ]; then
+      echo "### 已删除废弃骨架"
+      for f in "${DELETED[@]}"; do echo "- $f"; done
+      echo ""
+    fi
+    if [ ${#REPORT_NOTES[@]} -gt 0 ]; then
+      echo "## 需人工留意"
+      for f in "${REPORT_NOTES[@]}"; do echo "- $f"; done
+      echo ""
+    fi
+    if [ ${#BLOCKERS[@]} -gt 0 ]; then
+      echo "## 阻断项（未自动处理）"
+      for f in "${BLOCKERS[@]}"; do echo "- $f"; done
+      echo ""
+    fi
+    echo "## 待 AI 处理：B 类文档章节对齐"
+    echo ""
+    if [ ${#TICKET_FILES[@]} -gt 0 ]; then
+      echo "章节大纲与模板不一致的文件（见 tickets.md）："
+      for f in "${TICKET_FILES[@]}"; do echo "- $f"; done
+      echo ""
+      echo "> 只处理下列文件；大纲一致的文件禁止打开或修改。"
+      echo "> 章节一致就不要再动正文；四文件（requirements/plan/tasks/check）冻结禁止编辑。"
+      echo "> 例外：README.md 可按项目事实原位更新、补充子节或适度美化（保留模板页首与「快速开始」「目录结构」「技术栈」「团队」「项目进度」五章标题与顺序）。"
+    else
+      echo "无章节对齐工单。"
+    fi
+    echo ""
+    echo "> README.md：可按需按项目事实原位更新介绍与上手说明、补充子节或适度美化；须保留模板页首与五个基本章节的标题、顺序（大纲与模板一致）。"
+    echo ""
+    if [ -s "$STATE_DIR/a-diff.md" ]; then
+      echo "## 骨架文件被替换的旧内容（差异行）"
+      echo ""
+      echo "> 这些旧行已被最新模板替换（如旧版规则入口中的项目专属说明）。请核对：仍有效且仅存在于旧入口的项目信息，按语义归位到 README / docs / architecture / assets 的权威位置；已失效或属旧框架的保持删除。"
+      echo ""
+      cat "$STATE_DIR/a-diff.md"
+    fi
+  } > "$STATE_DIR/report.md"
+
+  if [ ${#TICKET_FILES[@]} -gt 0 ]; then
+    echo pending > "$STATE_DIR/status"
+    echo ""
+    warn "升级未完成：${#TICKET_FILES[@]} 份 B 类文档待章节对齐"
+    echo "  报告与工单：$STATE_DIR/report.md"
+    echo "  AI：只处理 tickets.md 列出的文件，完成后再次运行 ./spec-rocket migrate 收尾"
+    if [ ${#REPORT_NOTES[@]} -gt 0 ] || [ ${#BLOCKERS[@]} -gt 0 ]; then
+      echo "  另有人工留意/阻断项，见报告"
+    fi
+    return 0
+  fi
+
+  info "结构层已完成，开始验收 ..."
+  if verify_upgrade; then
+    echo "升级完成，清理临时产物 ..."
+    rm -rf "$STATE_DIR"
+    ok "升级完成"
+  else
+    return 1
+  fi
+}
+
+# migrate 入口：自动判定两态；pending 状态时再次运行 = 验收收尾
 cmd_migrate() {
+  local target="." finalize=0 a st
+  for a in "$@"; do
+    case "$a" in
+      --finalize) finalize=1 ;;
+      -*) err "未知参数: $a"; exit 1 ;;
+      *) target="$a" ;;
+    esac
+  done
+  if [ ! -d "$target" ]; then
+    err "目录不存在: $target"
+    exit 1
+  fi
+  cd "$target"
+  PROJECT_ABS="$(pwd -P)"
+  STATE_DIR="$(upgrade_state_dir "$PROJECT_ABS")"
+
+  if [ -f "$STATE_DIR/status" ]; then
+    st=$(cat "$STATE_DIR/status")
+    if [ "$st" = "applying" ]; then
+      warn "检测到上次升级中断，先回滚未完成的改动 ..."
+      rollback_upgrade
+      STATE_DIR="$(upgrade_state_dir "$PROJECT_ABS")"
+    elif [ "$st" = "pending" ]; then
+      PROJECT_NAME="$(project_name_of)"
+      info "SpecRocket migrate v$VERSION — 收尾验收（${STATE_DIR}）"
+      verify_upgrade || exit 1
+      rm -rf "$STATE_DIR"
+      ok "升级完成"
+      return 0
+    fi
+  fi
+
+  PROJECT_NAME="$(project_name_of)"
+  info "SpecRocket migrate v$VERSION — 目标: $PROJECT_ABS"
+  if detect_project; then
+    info "判定：SpecRocket 项目 → 升级路径（对齐最新模板骨架）"
+    apply_upgrade
+  else
+    info "判定：非 SpecRocket 项目 → 重构路径"
+    cmd_rebuild "$PROJECT_ABS"
+  fi
+}
+
+cmd_rebuild() {
   TARGET="${1:-.}"
   if [ ! -d "$TARGET" ]; then
     err "目标目录不存在: $TARGET"
@@ -170,7 +1076,7 @@ cmd_migrate() {
           LEGACY_NOTES+=("$legacy → 与 sprints/$newname/ 对比合并，确认无遗漏后删除")
         else
           warn "    目标 sprints/$newname 与 $legacy 均已存在，保留 $sprint 待 AI 对比"
-          LEGACY_NOTES+=("$sprint、$legacy 与 sprints/$newname/ 存在冲突，AI 对比合并")
+          LEGACY_NOTES+=("${sprint}、$legacy 与 sprints/$newname/ 存在冲突，AI 对比合并")
         fi
         REPORT_NEEDED=1
         continue
@@ -399,7 +1305,7 @@ cmd_migrate() {
         note="疑似误归类"
         base=$(basename "$m")
         if printf '%s' "$base" | grep -Eiq 'tool|util|helper|script|工具|脚本'; then
-          note="$note；目录名含「工具/脚本」字样，不构成归类依据"
+          note="${note}；目录名含「工具/脚本」字样，不构成归类依据"
         fi
         DIR_CLASS_ROWS+=("$cur|$m|$ev|$suggest|$note")
       fi
@@ -436,7 +1342,7 @@ cmd_migrate() {
     mkdir -p assets/archive
     if [ -e "$dest" ] || [ -L "$dest" ]; then
       LEGACY_NOTES+=("$file 与 $dest 同名，AI 核对内容后归档")
-      warn "    保留: $file（$dest 已存在）"
+      warn "    保留: ${file}（$dest 已存在）"
       REPORT_NEEDED=1
       return 0
     fi
@@ -987,7 +1893,7 @@ case "${1:-help}" in
     echo "Usage:"
     echo "  ./spec-rocket init [项目名]    # 无参先询问项目名，在当前目录下创建同名项目"
     echo "  ./spec-rocket update          # 更新当前 Skill checkout（优先使用 Agent 标准安装器）"
-    echo "  ./spec-rocket migrate [路径]   # 项目重构（介入 → 理解 → 保持 → 重构，零残留）"
+    echo "  ./spec-rocket migrate [路径]   # 自动分流：SpecRocket 项目升级骨架 / 其他项目重构（零残留）"
     ;;
   *)
     err "未知命令: $1（可用: init / update / migrate / help）"

@@ -3,7 +3,7 @@ name: spec-rocket
 description: "斜杠命令 /spec-rocket — 规格驱动开发（SDD）框架。子命令：init, brainstorm, migrate, preview, update。"
 license: MIT
 metadata:
-  version: "5.2.2"
+  version: "5.3.0"
 ---
 
 # `/spec-rocket` — SpecRocket 项目引导命令
@@ -60,7 +60,7 @@ SpecRocket/                      ← 本仓库
 |:----|:------|
 | `init [项目名]` | 从 template/ 目录复制骨架到当前目录下的同名新项目。无参时先询问项目名 |
 | `brainstorm` | 引导用户描述产品 → 自动生成产品文档 + 创建 sprint，并完善和美化项目 README |
-| `migrate` | 项目重构：介入 → 理解 → 保持 → 重构（不区分是否 SpecRocket 项目，保持原有设计不变，重构到最新模板结构，零残留，并按需新建或美化项目 README） |
+| `migrate` | 自动分流：命中 SpecRocket 项目 → 升级（对齐最新模板骨架、规格四文件冻结、章节对齐、零残留，并按需新建或美化项目 README）；未命中 → 重构（介入 → 理解 → 保持 → 重构） |
 | `preview` | 扫描项目 → 生成 dark-theme 可视化预览页 |
 | `update` | 当前 Agent 使用自身标准安装方式重新安装完整 SpecRocket Skill |
 
@@ -199,11 +199,41 @@ SpecRocket/                      ← 本仓库
 
 ---
 
-## `/spec-rocket migrate` — 项目重构（介入 → 理解 → 保持 → 重构）
+## `/spec-rocket migrate` — 自动分流：升级 / 重构
 
-**用途：** **不区分项目是否 SpecRocket 基础**——直接介入任何项目，理解项目现状，在**保持原有设计不变**的前提下，重构到最新模板结构，零残留。
+**用途：** `./spec-rocket migrate [路径]` 第一步由脚本判定，**只有命中 / 不命中两态，不询问用户**；识别表按并集覆盖 2.0.0 → 当前版本的全部骨架特征：
+- **命中（SpecRocket 项目）→ 升级**：对齐最新 `template/` 骨架，脚本确定性执行。
+- **未命中（非 SpecRocket 项目 / 完全脱离骨架）→ 重构**：按下述五步流程。
 
-### 统一流程（五步）
+### 一、升级（SpecRocket 项目）
+
+**红线（违反任一条即视为未完成）：**
+- 规格四文件 `sprints/*/specs/*/{requirements,plan,tasks,check}.md` **冻结**：禁止编辑、补字段、补阶段语义、重排；升级前后 sha256 必须一致（脚本门禁）。
+- 已有 sprint docs、已有 ADR、业务代码不改；只允许同步因路径映射变化的引用路径。
+- 章节大纲与模板一致的内容文档**禁止打开或改写**（`README.md` 例外：可按项目事实原位更新、补充子节或适度美化，但必须保留模板页首与五个基本章节的标题和顺序）；大纲不一致的只做章节搬移 / 合并 / 补齐，不改写已有同名章节正文。
+- 不创建 `.legacy` 副本，不在项目内创建临时文件。
+
+**流程（同一条命令，两轮）：**
+1. **脚本**：`./spec-rocket migrate` → 判定命中 → 路径映射迁移 → 骨架对齐（A 类整文件覆盖；B 类缺失补齐并生成章节对齐工单）→ 废弃骨架清理 → 写报告到 `$TMPDIR/specrocket-upgrade-<hash>/`（`report.md`、`tickets.md`）。有工单时提示「升级未完成」并退出。
+2. **AI（仅这一轮）**：读报告与工单，**只处理 `tickets.md` 列出的 B 类文档**：按模板大纲做章节对齐（缺失章节补入，多余 / 改名章节收敛或合并，已有同名章节正文不动）；并核对报告中被替换骨架文件的旧差异行——仍有效且仅存于旧入口的项目信息归位到 README / docs / architecture / assets 的权威位置，其余保持删除。**README.md 例外**：无论是否在工单中，都可按项目事实原位更新介绍与上手说明、补充子节或适度美化（根 README 缺失或为空由脚本从模板补齐），但不得改变模板五个基本章节的标题与顺序。**不得修改工单外的其他文件，四文件绝对禁止编辑。**
+3. **脚本验收**：再次运行 `./spec-rocket migrate` → 验收门：A 类骨架 = 最新模板、B 类大纲 = 模板、冻结四文件 sha256 不变、废弃骨架零残留、固定骨架区无非规范项、变更白名单（只允许 A/B/路径映射/清理路径）、临时产物零残留 → 通过则更新 README 框架版本行并清理临时产物；不通过则保留现场并列出失败项。
+
+**文件四分类：**
+
+| 类别 | 范围 | 升级动作 |
+|:--|:--|:--|
+| A 框架所有 | `AGENTS.md`、`CLAUDE.md`、`.gitignore`、`docs/README.md`、`architecture/README.md`、`sprints/README.md`、`assets/README.md`、`sprints/_template/**`、`architecture/adrs/_template.md`、`.gitkeep` | 最新模板占位符实例化后整文件覆盖；被替换的旧行写入报告 |
+| B 内容底稿 | `docs/{product-overview,non-functional-reqs,visual-design,whitepaper}.md`、`architecture/{architecture,data-model,runtime}.md`、`README.md` | 缺失 / 空 → 从模板补齐；已存在 → 章节大纲对齐（一致就不动）；`README.md` 允许按需原位更新 / 补充子节 / 适度美化（保留五个基本章节标题与顺序） |
+| C 冻结 / 项目内容 | 既有 sprint docs、规格四文件、既有 ADR、业务代码 | 正文不改；只允许按路径映射搬迁改名与引用路径同步 |
+| D 废弃骨架 / 历史残留 | 旧 `ADR/_template`、`adrs/_template`、`docs/sprints/_template`、`{apps|businesses|tools}/_template`、`assets/configs`、`assets/state`、`*.legacy*`、`ssot-convention*.md`、旧 `MIGRATION-REPORT.md`、默认 MIT 许可证等 | 纯旧模板删除；含项目内容的整体移入 `assets/archive/legacy-migration/`（只搬不改）；未知项只报告 |
+
+**脚本内嵌各代路径映射：** 2.x `docs/sprints/sprint-NNN_*` → `sprints/sp-NNN-*`；`{apps|businesses|tools}/*/specs/SPEC-*` → 归属冲刺 `specs/spec-*`（解析「基于冲刺」字段，解析不出记阻断项）；`ADR/ADR-NNN_*` → `architecture/adrs/adr-*`；3.x `adrs/adr-*/` 三文件目录整体归档 `assets/archive/legacy-migration/adrs/`。目标路径已存在时升级中止并列冲突，不覆盖。
+
+### 二、重构（非 SpecRocket 项目 / 脱离骨架项目）
+
+> 仅未命中识别表的项目走此流程；SpecRocket 老版本不走重构。
+
+#### 重构流程（五步：介入 → 理解 → 保持 → 重构）
 
 ```
 ① 介入   CLI 扫描项目结构（旧结构/游离内容/骨架缺失 → 生成报告）

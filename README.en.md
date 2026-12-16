@@ -209,7 +209,7 @@ You: Enter ~/projects/legacy-app
 |:--------|:-------------|:---------|:----------|
 | `init` | Create a project subdirectory with the project name and initialize Git. If you omit the name, the command asks for it first | Depends on whether a name is supplied | 📟 Manual / 🤖 Slash command |
 | `brainstorm` | Guided product doc → sprint creation, then refine the project README | 💬 5 questions | 🤖 AI slash command |
-| `migrate` | Start migration, understand the project, preserve its design, and rebuild it using the latest template structure. Works with any project, removes leftover legacy structure, and fills in a missing or empty README from the template. Update existing README content in place, with optional subsections, real demos, and modest visual refinements | 🔄 Leaves source code intact | 🤖 AI slash command |
+| `migrate` | Automatic routing: SpecRocket projects → upgrade (align with the latest template skeleton, freeze spec files, align chapter outlines, zero residue, and create or polish the project README as needed); other projects → rebuild (intervene → understand → preserve → rebuild) | 🔄 Leaves source code intact | 🤖 AI slash command |
 | `preview` | Generate full project overview page | 👁️ Instant | 🤖 AI slash command |
 | `update` | Reinstall the complete SpecRocket Skill through the current agent's standard installation process | ⚡ Instant | 🤖 Slash command |
 
@@ -338,8 +338,8 @@ SpecRocket works with **any AI coding agent**. As long as your AI can read files
 | Scenario | Recommended path |
 |:----|:---------|
 | 🆕 **New project** | 📟 Manual `./init.sh` or 🤖 AI `/spec-rocket init` → 🤖 `brainstorm` → 5-step flow |
-| 🔄 **Introduce AI collaboration to an existing project** | 🤖 AI `migrate` → use the evidence matrix to consolidate the current architecture and historical ADRs → verify that the current architecture is understandable without reading ADRs → fill in missing stage details in legacy specs → Retrospec |
-| ⬆️ **Upgrade to latest methodology** | 🤖 Current Agent runs `/spec-rocket update` through its standard Skill installer → run `migrate` on the project |
+| 🔄 **Introduce AI collaboration to an existing project** | 🤖 AI `migrate` → auto-detect: legacy SpecRocket projects go through upgrade (skeleton alignment); other projects go through rebuild (evidence matrix → architecture consolidation → ADR-free reading gate → Retrospec) |
+| ⬆️ **Upgrade to latest methodology** | 🤖 Current Agent runs `/spec-rocket update` through its standard Skill installer → run `migrate` on the project (automatic upgrade path) |
 | 🏁 **Hackathon** | 📟/🤖 `init` → review a minimal product design and spec → Step 4 AI coding |
 | 👥 **Team training** | 📟 Manual `init` → read ssot-convention → PPT |
 | 🤖 **AI-only project** | 🤖 `/spec-rocket init` → AI does the rest. Dev only reviews |

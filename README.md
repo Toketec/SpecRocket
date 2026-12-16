@@ -194,7 +194,7 @@ cd "我的项目"
 → 你：/spec-rocket preview
 → AI：分析现有项目，生成全貌预览
 → 你：/spec-rocket migrate
-→ AI：重构现有项目（介入 → 理解 → 保持原有设计 → 重构到最新标准）
+→ AI：自动判定：SpecRocket 项目走升级（对齐最新模板骨架）／其他项目走重构（介入 → 理解 → 保持原有设计 → 重构到最新标准）
 → 或：/spec-rocket brainstorm
 → AI：引导你描述产品，生成文档
 ```
@@ -209,7 +209,7 @@ cd "我的项目"
 |:----|:-----|:-----|:---------|
 | `init` | 在当前目录下创建同名项目并初始化 Git，省略参数时先询问项目名 | 取决于是否需要输入项目名 | 📟 手动 / 🤖 斜杠命令 |
 | `brainstorm` | 引导式填写产品文档 → 创建 sprint，并在完成后完善项目 README | 💬 5 问 | 🤖 AI 斜杠命令 |
-| `migrate` | 项目重构：介入 → 理解 → 保持 → 重构（不区分是否 SpecRocket 项目，保持原有设计不变，重构到最新模板结构，零残留，并从模板补齐缺失或为空的 README，原位更新已有内容，可补充子节或真实演示以及适度美化） | 🔄 不碰代码 | 🤖 AI 斜杠命令 |
+| `migrate` | 自动分流：命中 SpecRocket 项目 → 升级（对齐最新模板骨架、规格四文件冻结、章节对齐、零残留，并按需新建或美化项目 README）；未命中 → 重构（介入 → 理解 → 保持 → 重构） | 🔄 不碰代码 | 🤖 AI 斜杠命令 |
 | `preview` | 生成项目全貌预览页 | 👁️ 即时 | 🤖 AI 斜杠命令 |
 | `update` | 当前 Agent 使用自身标准安装方式重新安装完整 SpecRocket Skill | ⚡ 即时 | 🤖 斜杠命令 |
 
@@ -331,8 +331,8 @@ SpecRocket 设计为 **任何 AI 编码代理均可驱动**。只要你的 AI �
 | 场景 | 推荐路径 |
 |:----|:---------|
 | 🆕 **新项目启动** | 📟 手动 `./init.sh` 或 🤖 AI `/spec-rocket init` → 🤖 AI `brainstorm` → 五步流程 |
-| 🔄 **现有项目引入 AI 协作** | 🤖 AI `migrate` → 用证据矩阵收敛当前架构/历史 ADR → 通过脱离 ADR 的独立阅读门禁 → 补齐旧规格阶段语义 → Retrospec |
-| ⬆️ **升级到最新方法论** | 🤖 当前 Agent 通过标准 Skill 安装方式执行 `/spec-rocket update` → 对项目执行 `migrate` 升级结构 |
+| 🔄 **现有项目引入 AI 协作** | 🤖 AI `migrate` → 自动识别：SpecRocket 老版本走升级（对齐最新模板骨架） / 非 SpecRocket 项目走重构（证据矩阵收敛架构/历史 ADR → 独立阅读门禁 → Retrospec） |
+| ⬆️ **升级到最新方法论** | 🤖 当前 Agent 通过标准 Skill 安装方式执行 `/spec-rocket update` → 对项目执行 `migrate`（自动走升级，对齐最新模板骨架） |
 | 🏁 **Hackathon 快速验证** | 📟/🤖 `init` → 用最小业务设计和规格完成评审 → Step 4 AI 编码 |
 | 👥 **团队培训** | 📟 手动 `init` 看骨架 → 读 ssot-convention → PPT |
 | 🤖 **AI-only 项目** | 🤖 `/spec-rocket init` → AI 完成其余步骤。Dev 只做评审 |
