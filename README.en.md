@@ -209,7 +209,7 @@ You: Enter ~/projects/legacy-app
 |:--------|:-------------|:---------|:----------|
 | `init` | Create a project subdirectory with the project name and initialize Git. If you omit the name, the command asks for it first | Depends on whether a name is supplied | 📟 Manual / 🤖 Slash command |
 | `brainstorm` | Guided product doc → sprint creation, then refine the project README | 💬 5 questions | 🤖 AI slash command |
-| `migrate` | Automatic routing: SpecRocket projects → upgrade (align with the latest template skeleton, freeze spec files, align chapter outlines, zero residue, and create or polish the project README as needed); other projects → rebuild (intervene → understand → preserve → rebuild) | 🔄 Leaves source code intact | 🤖 AI slash command |
+| `migrate` | Automatic routing: SpecRocket projects → upgrade (align with the latest template skeleton, freeze spec files, align chapter outlines, zero residue; an existing root README only gets the framework version block); other projects → rebuild (intervene → understand → preserve → rebuild) | 🔄 Leaves source code intact | 🤖 AI slash command |
 | `preview` | Generate full project overview page | 👁️ Instant | 🤖 AI slash command |
 | `update` | Reinstall the complete SpecRocket Skill through the current agent's standard installation process | ⚡ Instant | 🤖 Slash command |
 

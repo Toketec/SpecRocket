@@ -60,7 +60,7 @@ SpecRocket/                      ← 本仓库
 |:----|:------|
 | `init [项目名]` | 从 template/ 目录复制骨架到当前目录下的同名新项目。无参时先询问项目名 |
 | `brainstorm` | 引导用户描述产品 → 自动生成产品文档 + 创建 sprint，并完善和美化项目 README |
-| `migrate` | 自动分流：命中 SpecRocket 项目 → 升级（对齐最新模板骨架、规格四文件冻结、章节对齐、零残留，并按需新建或美化项目 README）；未命中 → 重构（介入 → 理解 → 保持 → 重构） |
+| `migrate` | 自动分流：命中 SpecRocket 项目 → 升级（对齐最新模板骨架、规格四文件冻结、章节对齐、零残留；根 README 已存在时只确保框架版本信息块）；未命中 → 重构（介入 → 理解 → 保持 → 重构） |
 | `preview` | 扫描项目 → 生成 dark-theme 可视化预览页 |
 | `update` | 当前 Agent 使用自身标准安装方式重新安装完整 SpecRocket Skill |
 
@@ -210,20 +210,21 @@ SpecRocket/                      ← 本仓库
 **红线（违反任一条即视为未完成）：**
 - 规格四文件 `sprints/*/specs/*/{requirements,plan,tasks,check}.md` **冻结**：禁止编辑、补字段、补阶段语义、重排；升级前后 sha256 必须一致（脚本门禁）。
 - 已有 sprint docs、已有 ADR、业务代码不改；只允许同步因路径映射变化的引用路径。
-- 章节大纲与模板一致的内容文档**禁止打开或改写**（`README.md` 例外：可按项目事实原位更新、补充子节或适度美化，但必须保留模板页首与五个基本章节的标题和顺序）；大纲不一致的只做章节搬移 / 合并 / 补齐，不改写已有同名章节正文。
+- 章节大纲与模板一致的内容文档**禁止打开或改写**；大纲不一致的只做章节搬移 / 合并 / 补齐，不改写已有同名章节正文。根 `README.md` 不参与章节对齐：已存在时项目自行维护，脚本只确保框架版本信息块；缺失或为空时从模板复刻。
 - 不创建 `.legacy` 副本，不在项目内创建临时文件。
 
 **流程（同一条命令，两轮）：**
 1. **脚本**：`./spec-rocket migrate` → 判定命中 → 路径映射迁移 → 骨架对齐（A 类整文件覆盖；B 类缺失补齐并生成章节对齐工单）→ 废弃骨架清理 → 写报告到 `$TMPDIR/specrocket-upgrade-<hash>/`（`report.md`、`tickets.md`）。有工单时提示「升级未完成」并退出。
-2. **AI（仅这一轮）**：读报告与工单，**只处理 `tickets.md` 列出的 B 类文档**：按模板大纲做章节对齐（缺失章节补入，多余 / 改名章节收敛或合并，已有同名章节正文不动）；并核对报告中被替换骨架文件的旧差异行——仍有效且仅存于旧入口的项目信息归位到 README / docs / architecture / assets 的权威位置，其余保持删除。**README.md 例外**：无论是否在工单中，都可按项目事实原位更新介绍与上手说明、补充子节或适度美化（根 README 缺失或为空由脚本从模板补齐），但不得改变模板五个基本章节的标题与顺序。**不得修改工单外的其他文件，四文件绝对禁止编辑。**
-3. **脚本验收**：再次运行 `./spec-rocket migrate` → 验收门：A 类骨架 = 最新模板、B 类大纲 = 模板、冻结四文件 sha256 不变、废弃骨架零残留、固定骨架区无非规范项、变更白名单（只允许 A/B/路径映射/清理路径）、临时产物零残留 → 通过则更新 README 框架版本行并清理临时产物；不通过则保留现场并列出失败项。
+2. **AI（仅这一轮）**：读报告与工单，**只处理 `tickets.md` 列出的 B 类文档**：按模板大纲做章节对齐（缺失章节补入，多余 / 改名章节收敛或合并，已有同名章节正文不动）；并核对报告中被替换骨架文件的旧差异行——仍有效且仅存于旧入口的项目信息归位到 README / docs / architecture / assets 的权威位置，其余保持删除。**根 `README.md` 不在工单中**：已存在时不得改写（脚本只确保框架版本信息块），缺失或为空时已由脚本从模板复刻。**不得修改工单外的其他文件，四文件绝对禁止编辑。**
+3. **脚本验收**：再次运行 `./spec-rocket migrate` → 验收门：A 类骨架 = 最新模板、B 类大纲 = 模板、根 README 存在且带框架版本信息块、冻结四文件 sha256 不变、废弃骨架零残留、固定骨架区无非规范项、变更白名单（只允许 A/B/路径映射/清理路径）、临时产物零残留 → 通过则更新 README 框架版本信息块并清理临时产物；不通过则保留现场并列出失败项。
 
 **文件四分类：**
 
 | 类别 | 范围 | 升级动作 |
 |:--|:--|:--|
 | A 框架所有 | `AGENTS.md`、`CLAUDE.md`、`docs/README.md`、`architecture/README.md`、`sprints/README.md`、`assets/README.md`、`sprints/_template/**`、`architecture/adrs/_template.md`、`.gitkeep` | 最新模板占位符实例化后整文件覆盖；被替换的旧行写入报告 |
-| B 内容底稿 | `docs/{product-overview,non-functional-reqs,visual-design,whitepaper}.md`、`architecture/{architecture,data-model,runtime}.md`、`README.md` | 缺失 / 空 → 从模板补齐；已存在 → 章节大纲对齐（一致就不动）；`README.md` 允许按需原位更新 / 补充子节 / 适度美化（保留五个基本章节标题与顺序） |
+| B 内容底稿 | `docs/{product-overview,non-functional-reqs,visual-design,whitepaper}.md`、`architecture/{architecture,data-model,runtime}.md` | 缺失 / 空 → 从模板补齐；已存在 → 章节大纲对齐（一致就不动） |
+| 根 `README.md`（独立规则） | 项目自行维护 | 已存在 → 只确保框架版本信息块（无则插入、有则更新版本号），不校验章节、不覆盖、不改写；缺失或为空 → 从模板复刻 |
 | C 冻结 / 项目内容 | 既有 sprint docs、规格四文件、既有 ADR、业务代码 | 正文不改；只允许按路径映射搬迁改名与引用路径同步 |
 | D 废弃骨架 / 历史残留 | 旧 `ADR/_template`、`adrs/_template`、`docs/sprints/_template`、`{apps|businesses|tools}/_template`、`assets/configs`、`assets/state`、`*.legacy*`、`ssot-convention*.md`、旧 `MIGRATION-REPORT.md`、默认 MIT 许可证等 | 纯旧模板删除；含项目内容的整体移入 `assets/archive/legacy-migration/`（只搬不改）；未知项只报告 |
 
@@ -259,7 +260,7 @@ SpecRocket/                      ← 本仓库
 - **扫描根目录非规范项**：报告待归位项。实现模块按服务对象和交付形态归类，配置随所属项目存放，运营资产进入 `assets/` 对应目录。检测到 `assets/README.md` 或 `architecture/runtime.md` 仍引用旧配置目录时，在迁移报告中逐份列出。
 - **目录归类体检**：按构建产物与依赖证据扫描 `apps/` `businesses/` `tools/` 下的每个模块，把疑似误归类写入报告「目录归类证据矩阵」；只报告，不自动移动目录
 - **定向检查旧版框架状态**：只检查 `assets/state/`、旧规则入口及其他明确的 SpecRocket 历史结构，不按 hash、版本号、时间戳等关键词扫描项目源码、依赖、配置或普通业务文档
-- **同步项目级规则入口**：`migrate` 在整文件替换根目录规范 Markdown（当前为 `AGENTS.md`、`CLAUDE.md`）前，先比较旧文件与最新模板，将差异写入临时的 `MIGRATION-REPORT.md`；不复制 `.legacy` 副本，不依赖 Git。项目名沿用现有值，根目录 `README.md` 缺失或为空时由脚本从模板补齐，有内容时由 AI 原位更新和适度美化
+- **同步项目级规则入口**：`migrate` 在整文件替换根目录规范 Markdown（当前为 `AGENTS.md`、`CLAUDE.md`）前，先比较旧文件与最新模板，将差异写入临时的 `MIGRATION-REPORT.md`；不复制 `.legacy` 副本，不依赖 Git。项目名沿用现有值，根目录 `README.md` 缺失或为空时由脚本从模板复刻，已存在时脚本只确保框架版本信息块（不覆盖内容）
 - 生成 `MIGRATION-REPORT.md`
 
 **第 2 步：理解（AI 执行）**
@@ -329,7 +330,7 @@ AI 在动手前先读项目——**理解是保持的前提，不知道原有设
 - **升级冲刺模板**：旧 `sprints/_template/` 与最新版不同时，先备份再升级。已有备份时，按脚本提示核对并合并项目专属内容。
 - **已有 sprint 补齐**：`prototypes/prototypes.md` 缺失时从模板复制（UI 设计文档）
 - **收敛游离文档**：按映射表归入对应 sprint docs/ 或 assets/
-- **整理项目 README**：依据现有文档、代码和配置，写清项目用途、已可用能力和上手方式。在脚本补齐的底稿内填写内容，或原位更新已有 README。保留有效的安装命令、示例、署名和链接，更新因迁移变化的路径，并按需补充子节、真实演示或适度美化。维护模板生成的 README 时，保留模板的页首和五个基本章节。
+- **整理项目 README**：已存在的根 `README.md` 保持原样，脚本只确保框架版本信息块（不校验章节、不改写内容）；缺失或为空时脚本已从模板复刻底稿，AI 依据现有文档、代码和配置填写项目事实（用途、已可用能力、上手方式），按需同步因迁移变化的路径。
 
 **第 5 步：验收（AI 执行）**
 - **独立阅读门禁**：假设读者不能打开 `architecture/adrs/`，仅凭三份当前架构文档，应能回答“系统负责什么、模块如何协作、核心数据如何流转和演进、系统如何部署运行、失败后如何恢复”。任一问题仍需翻 ADR 才能回答，迁移不得完成。

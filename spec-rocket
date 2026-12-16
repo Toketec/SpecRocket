@@ -140,7 +140,6 @@ EOF
 
 manifest_b_files() {
   cat <<'EOF'
-README.md
 docs/product-overview.md
 docs/non-functional-reqs.md
 docs/visual-design.md
@@ -605,6 +604,14 @@ upgrade_skeleton() {
     fi
   fi
 
+  # 根 README：不存在或为空才从模板复刻；已存在时只由 update_readme_version 维护框架版本信息块（不做章节对齐、不覆盖内容）
+  if [ ! -L README.md ] && { [ ! -e README.md ] || { [ -f README.md ] && [ ! -s README.md ]; }; }; then
+    if write_template_file "README.md" "$pname"; then
+      log_action "write|README.md"
+      B_FILLED+=("README.md")
+    fi
+  fi
+
   while IFS= read -r rel; do
     [ -n "$rel" ] || continue
     [ -f "$TEMPLATE/$rel" ] || continue
@@ -666,7 +673,10 @@ verify_upgrade() {
     failures+=("A 类骨架目录未与最新模板一致: sprints/_template/")
   fi
 
-  # 2. B 类文档存在且章节大纲与模板一致
+  # 2. B 类文档存在且章节大纲与模板一致；根 README 只要求存在（内容由项目维护，版本信息块由脚本收尾时确保）
+  if [ ! -s README.md ]; then
+    failures+=("根 README.md 缺失或为空")
+  fi
   while IFS= read -r rel; do
     [ -n "$rel" ] || continue
     if [ ! -s "$rel" ]; then
@@ -785,7 +795,7 @@ verify_upgrade() {
 update_readme_version() {
   local tmp
   [ -f README.md ] || return 0
-  tmp="$STATE_DIR/tmp-readme.$$"
+  tmp=$(mktemp "${TMPDIR:-/tmp}/specrocket-readme.XXXXXX") || return 1
   if grep -q '^> \*\*SpecRocket 框架版本\*\*' README.md; then
     awk -v ver="$VERSION" '
       /^> \*\*SpecRocket 框架版本\*\*/ {
@@ -869,7 +879,7 @@ apply_upgrade() {
 EOF
     [ ${#MIGRATED_NOTES[@]} -gt 0 ] && list_section "路径迁移" "${MIGRATED_NOTES[@]}"
     [ ${#CHANGED_A[@]} -gt 0 ] && list_section "骨架同步（A 类：以最新模板为准）" "${CHANGED_A[@]}"
-    [ ${#B_FILLED[@]} -gt 0 ] && list_section "缺失内容文档已从模板补齐（B 类）" "${B_FILLED[@]}"
+    [ ${#B_FILLED[@]} -gt 0 ] && list_section "缺失文档已从模板补齐" "${B_FILLED[@]}"
     [ ${#DELETED[@]} -gt 0 ] && list_section "已删除废弃骨架" "${DELETED[@]}"
     if [ ${#REPORT_NOTES[@]} -gt 0 ]; then echo "## 需人工留意"; echo ""; printf -- '- %s\n' "${REPORT_NOTES[@]}"; echo ""; fi
     if [ ${#BLOCKERS[@]} -gt 0 ]; then echo "## 阻断项（未自动处理）"; echo ""; printf -- '- %s\n' "${BLOCKERS[@]}"; echo ""; fi
@@ -882,14 +892,13 @@ EOF
 
 > 只处理下列文件；大纲一致的文件禁止打开或修改。
 > 章节一致就不要再动正文；四文件（requirements/plan/tasks/check）冻结禁止编辑。
-> 例外：README.md 可按项目事实原位更新、补充子节或适度美化（保留模板页首与「快速开始」「目录结构」「技术栈」「团队」「项目进度」五章标题与顺序）。
 EOF
     else
       echo "无章节对齐工单。"
     fi
     cat <<'EOF'
 
-> README.md：可按需按项目事实原位更新介绍与上手说明、补充子节或适度美化；须保留模板页首与五个基本章节的标题、顺序（大纲与模板一致）。
+> README.md：已存在时项目自行维护，脚本只确保框架版本信息块，不做章节对齐、不改写内容；缺失时已由脚本从模板复刻。
 
 EOF
     if [ -s "$STATE_DIR/a-diff.md" ]; then
@@ -1259,6 +1268,7 @@ cmd_rebuild() {
     LEGACY_NOTES+=("根目录模板文件同步失败；根据提示核对未完成的文件")
     REPORT_NEEDED=1
   fi
+  update_readme_version
 
   # assets/ 骨架（v2.9 沿用）
   if [ ! -d assets ]; then
@@ -1510,7 +1520,7 @@ cmd_rebuild() {
         echo "- [ ] 已解决规则入口同步失败，并同步 template/ 根目录规范 Markdown"
         echo "- [ ] 已清除允许 \`assets/state/\` 的冲突表述"
       else
-        echo "- [x] 根目录规则入口已同步；缺失或为空的项目 \`README.md\` 已从模板补齐，已有内容由 AI 原位更新"
+        echo "- [x] 根目录规则入口已同步；根 \`README.md\` 缺失或为空时已从模板复刻，已存在时只确保框架版本信息块"
       fi
       if [ "${#ROOT_GUIDE_DIFF_FILES[@]}" -gt 0 ]; then
         echo "- [ ] 核对下列规则入口待迁移内容，完成有效项目信息归位"
@@ -1572,7 +1582,7 @@ cmd_rebuild() {
     echo "  项目结构已是最新。AI 仍须按 SKILL.md 审计协作边界、契约和数据基线；无共享边界或持久化时明确不适用。"
   fi
   echo "  AI 按 SKILL.md 合并新版文档引用规则到现有目录指引，并核对待实施规格四文件的执行信息。"
-  echo "  AI 按 SKILL.md 根据项目现状新建或美化根目录 README.md。"
+  echo "  根 README 已存在时脚本只确保框架版本信息块；缺失或为空时已从模板复刻。"
 }
 
 # ============================================================
