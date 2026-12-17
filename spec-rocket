@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # SpecRocket CLI — init / update / migrate
-# 规格驱动开发（SDD）框架的命令入口 (v5.3.1)
+# 规格驱动开发（SDD）框架的命令入口 (v5.3.2)
 # Usage:
 #   ./spec-rocket init [项目名]    # 初始化新项目（兼容 init.sh）
 #   ./spec-rocket update          # 更新当前 Skill checkout（标准安装器兜底）
@@ -11,7 +11,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VERSION="5.3.1"
+VERSION="5.3.2"
 TEMPLATE="$SCRIPT_DIR/template"
 
 # ---------- 颜色 ----------
@@ -92,7 +92,7 @@ cmd_update() {
 # ============================================================
 # ============================================================
 # migrate 分轨：detect_project → 命中走升级 / 未命中走重构
-# 升级：脚本确定性对齐最新 template 骨架；规格四文件冻结（sha256 门禁）
+# 升级：脚本确定性对齐最新 template 骨架；规格四文件正文冻结（锚点同步由 AI 按提示词执行）
 # ============================================================
 
 hash_stdin() {
@@ -284,10 +284,114 @@ outline_of() {
   awk '
     /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
     fence { next }
-    /^#{2,3}[[:space:]]/ { line = $0; sub(/[[:space:]]+$/, "", line); print line }
+    /^[ ]{0,3}#{2,3}[[:space:]]/ { line = $0; sub(/[[:space:]]+$/, "", line); print line }
   ' "$1"
 }
 
+# 按去编号标题与 H2→H3 归属匹配模板必需章节（允许项目额外章节与重编号）；输出缺失项
+required_outline_missing() { # $1=当前文件 $2=模板文件
+  awk '
+    function trim(t) { sub(/^[[:space:]]+/, "", t); sub(/[[:space:]]+$/, "", t); return t }
+    function strip2(t) { sub(/^([一二三四五六七八九十百]+、|[0-9]+[.、])[[:space:]]*/, "", t); return t }
+    function strip3(t) { sub(/^[0-9]+(\.[0-9]+)*[.、]?[[:space:]]+/, "", t); return t }
+    FNR == 1 { fence = 0 }
+    /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
+    fence { next }
+    NR == FNR {
+      if ($0 ~ /^[ ]{0,3}##[[:space:]]/) {
+        t = $0; sub(/^[ ]{0,3}##[[:space:]]+/, "", t); t = trim(t)
+        c2++; cur2[c2] = strip2(t); c3[c2] = 0; next
+      }
+      if ($0 ~ /^[ ]{0,3}###[[:space:]]/) {
+        t = $0; sub(/^[ ]{0,3}###[[:space:]]+/, "", t); t = trim(t)
+        if (c2 > 0) { c3[c2]++; cur3[c2, c3[c2]] = strip3(t) }
+        next
+      }
+      next
+    }
+    {
+      if ($0 ~ /^[ ]{0,3}##[[:space:]]/) {
+        t = $0; sub(/^[ ]{0,3}##[[:space:]]+/, "", t); t = trim(t)
+        t2++; tpl2[t2] = strip2(t); tpl2raw[t2] = $0; t3[t2] = 0; next
+      }
+      if ($0 ~ /^[ ]{0,3}###[[:space:]]/) {
+        t = $0; sub(/^[ ]{0,3}###[[:space:]]+/, "", t); t = trim(t)
+        if (t2 > 0) { t3[t2]++; tpl3[t2, t3[t2]] = strip3(t); tpl3raw[t2, t3[t2]] = $0 }
+        next
+      }
+    }
+    END {
+      i = 1
+      for (k = 1; k <= c2 && i <= t2; k++) {
+        if (cur2[k] == tpl2[i]) {
+          j = 1
+          for (q = 1; q <= c3[k] && j <= t3[i]; q++)
+            if (cur3[k, q] == tpl3[i, j]) j++
+          for (; j <= t3[i]; j++) print tpl3raw[i, j]
+          i++
+        }
+      }
+      for (; i <= t2; i++) {
+        print tpl2raw[i]
+        for (j = 1; j <= t3[i]; j++) print tpl3raw[i, j]
+      }
+    }
+  ' "$1" "$2"
+}
+# 标题不得跳级或超过 H4（如 ## 后直接 ####、使用 H5/H6）
+hierarchy_errors() {
+  awk '
+    /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
+    fence { next }
+    /^[ ]{0,3}#{1,6}[[:space:]]/ {
+      l = $0; sub(/^[ ]+/, "", l); match(l, /^#+/); lvl = RLENGTH
+      if (lvl > 4) printf "第 %d 行：%s（标题层级超过 H4，请改为加粗段落或列表）\n", NR, $0
+      else if (prev > 0 && lvl > prev + 1) printf "第 %d 行：%s\n", NR, $0
+      prev = lvl
+    }
+  ' "$1"
+}
+
+# 标题编号须连续且与层级对应（H2 中文数字、H3/H4 小数点）
+numbering_errors() {
+  awk '
+    function cn(n, tens, ones) {
+      if (n < 1) return ""
+      if (n < 10) return d[n]
+      if (n < 20) { ones = n % 10; return "十" (ones ? d[ones] : "") }
+      if (n < 100) { tens = int(n / 10); ones = n % 10; return d[tens] "十" (ones ? d[ones] : "") }
+      return n ""
+    }
+    BEGIN {
+      d[1] = "一"; d[2] = "二"; d[3] = "三"; d[4] = "四"; d[5] = "五"
+      d[6] = "六"; d[7] = "七"; d[8] = "八"; d[9] = "九"
+    }
+    /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
+    fence { next }
+    /^[ ]{0,3}#[[:space:]]/ { h2 = 0; h3 = 0; h4 = 0; next }
+    /^[ ]{0,3}##[[:space:]]/ {
+      h2++; h3 = 0; h4 = 0
+      t = $0; sub(/^[ ]{0,3}##[[:space:]]+/, "", t); sub(/[[:space:]]+$/, "", t)
+      want = cn(h2) "、"
+      if (index(t, want) != 1) printf "第 %d 行：%s（标题编号应为 %s）\n", NR, $0, want
+      next
+    }
+    /^[ ]{0,3}###[[:space:]]/ {
+      h3++; h4 = 0
+      t = $0; sub(/^[ ]{0,3}###[[:space:]]+/, "", t); sub(/[[:space:]]+$/, "", t)
+      want = h2 "." h3 " "
+      if (h2 < 1 || index(t, want) != 1) printf "第 %d 行：%s（标题编号应为 %s）\n", NR, $0, (h2 < 1 ? "挂在二级标题下并使用对应编号" : want)
+      next
+    }
+    /^[ ]{0,3}####[[:space:]]/ {
+      h4++
+      t = $0; sub(/^[ ]{0,3}####[[:space:]]+/, "", t); sub(/[[:space:]]+$/, "", t)
+      want = h2 "." h3 "." h4 " "
+      if (h2 < 1 || h3 < 1 || index(t, want) != 1) printf "第 %d 行：%s（标题编号应为 %s）\n", NR, $0, want
+      next
+    }
+  ' "$1"
+}
 hash_tree() {
   local files=() f
   while IFS= read -r -d '' f; do
@@ -303,13 +407,6 @@ hash_tree() {
   fi
 }
 
-collect_frozen_hashes() {
-  local f
-  while IFS= read -r f; do
-    [ -f "$f" ] || continue
-    printf '%s  %s\n' "$(hash_file "$f")" "$f"
-  done < <(find . \( -path ./.git -o -path ./node_modules -o -path ./assets/archive \) -prune -o -type f \( -name requirements.md -o -name plan.md -o -name tasks.md -o -name check.md \) -not -path '*/_template/*' -print 2>/dev/null | sort)
-}
 
 log_action() {
   printf '%s\n' "$1" >> "$STATE_DIR/actions.log"
@@ -378,6 +475,25 @@ rel_move() {
 }
 
 archive_move() { rel_move "$@"; }
+
+# 重构路径：根目录旧 archive/ 顶层项归入 assets/archive/（同名保留待 AI 核对）
+archive_legacy_file() {
+  local file="$1" dest="assets/archive/${1##*/}"
+  if [ -L assets/archive ]; then
+    LEGACY_NOTES+=("$file 待归档：assets/archive/ 是符号链接，需核对目标位置")
+    REPORT_NEEDED=1
+    return 0
+  fi
+  mkdir -p assets/archive
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    LEGACY_NOTES+=("$file 与 $dest 同名，AI 核对内容后归档")
+    warn "    保留: ${file}（${dest} 已存在）"
+    REPORT_NEEDED=1
+    return 0
+  fi
+  mv "$file" "$dest"
+  ok "    已归档: $file → $dest"
+}
 
 delete_path() {
   local p="$1"
@@ -558,9 +674,90 @@ upgrade_deprecated() {
   find . -name .DS_Store -not -path './.git/*' -delete 2>/dev/null || true
 }
 
-# ---------- 骨架对齐 + B 类章节对齐工单 ----------
+# ---------- 骨架对齐 + B 类章节补齐 / 标题层级与编号修复工单 ----------
+# 记录 CLI 自身改动导致的标题/锚点变化，写入迁移报告供 AI 同步引用
+record_title_changes() { # $1=相对路径 $2=旧文件 $3=新文件
+  local rel="$1" oldf="$2" newf="$3" outfile="$STATE_DIR/title-changes.md"
+  [ -f "$oldf" ] && [ -f "$newf" ] || return 0
+  perl -Mutf8 - "$rel" "$oldf" "$newf" "$outfile" <<'PERL'
+use strict; use warnings; use utf8; use open qw(:std :encoding(UTF-8));
+my ($rel, $oldf, $newf, $outfile) = @ARGV;
+sub slug {
+  my $s = shift;
+  $s =~ s/`([^`]*)`/$1/g; $s =~ s/[*_~]//g; $s =~ s/<[^>]+>//g;
+  $s =~ s/^\s+|\s+$//g; $s = lc $s; $s =~ s/[^\p{L}\p{N} _-]//g; $s =~ s/ /-/g; return $s;
+}
+sub plain_title {
+  my $s = shift;
+  $s =~ s/`([^`]*)`/$1/g; $s =~ s/[*_~]//g; $s =~ s/<[^>]+>//g;
+  $s =~ s/^\s+|\s+$//g;
+  $s =~ s/^(?:[一二三四五六七八九十百]+、|\d+(?:\.\d+)*[.、]?)\s*//;
+  $s =~ s/\s+/ /g; return $s;
+}
+sub headings {
+  my $f = shift; my @out;
+  open my $fh, '<:encoding(UTF-8)', $f or return @out;
+  local $/; my $txt = <$fh>; close $fh;
+  my $fence = 0;
+  my %used_slug;
+  for my $line (split /\n/, $txt) {
+    if ($line =~ /^\s*(`{3,}|~{3,})/) { $fence = !$fence; next; }
+    next if $fence;
+    next unless $line =~ /^\s*(#{1,6})\s+/;
+    next if $line =~ /\{项目名\}|\{Project Name\}/;
+    my $level = length $1;
+    my $t = $line; $t =~ s/^\s*#{1,6}\s+//; $t =~ s/\s*#*\s*$//;
+    my $base = slug($t);
+    my $sl = $base; my $n = 1;
+    while ($used_slug{$sl}) { $sl = "$base-$n"; $n++; }
+    $used_slug{$sl} = 1;
+    push @out, { idx => scalar(@out), level => $level, line => $line, text => $t, slug => $sl, plain => plain_title($t) };
+  }
+  return @out;
+}
+my @old = headings($oldf); my @new = headings($newf);
+my %new_by_plain;
+for my $h (@new) { push @{$new_by_plain{$h->{plain}}}, $h; }
+my %idx; my %matched_new; my @rows; my @old_unmatched;
+for my $oh (@old) {
+  my $key = $oh->{plain}; my $arr = $new_by_plain{$key} || [];
+  my $i = $idx{$key} // 0;
+  if ($i < @$arr) {
+    my $nh = $arr->[$i]; $idx{$key} = $i + 1;
+    $matched_new{$nh->{idx}} = 1;
+    if ($nh->{line} ne $oh->{line} || $nh->{slug} ne $oh->{slug}) {
+      push @rows, "  - 旧标题：`$oh->{line}` → 新标题：`$nh->{line}`\n    - 旧锚点：`#$oh->{slug}`；新锚点：`#$nh->{slug}`";
+    }
+  } else {
+    push @old_unmatched, $oh;
+  }
+}
+# 标题文字完全变化时，按层级与顺序配对剩余旧标题和新标题
+my @new_unmatched = grep { !$matched_new{$_->{idx}} } @new;
+for my $oh (@old_unmatched) {
+  my $pair_i;
+  for my $j (0..$#new_unmatched) {
+    if (!defined $new_unmatched[$j]{_paired} && $new_unmatched[$j]{level} == $oh->{level}) { $pair_i = $j; last; }
+  }
+  if (defined $pair_i) {
+    my $nh = $new_unmatched[$pair_i]; $nh->{_paired} = 1; $matched_new{$nh->{idx}} = 1;
+    push @rows, "  - 旧标题：`$oh->{line}` → 新标题：`$nh->{line}`\n    - 旧锚点：`#$oh->{slug}`；新锚点：`#$nh->{slug}`";
+  } else {
+    push @rows, "  - 删除标题：`$oh->{line}`（旧锚点：`#$oh->{slug}`）";
+  }
+}
+# 只记录确实发生变化的标题；纯文本配对时即使行文相同也可跳过
+my @real_rows = grep { defined $_ } @rows;
+if (@real_rows) {
+  open my $of, '>>:encoding(UTF-8)', $outfile or die "open $outfile: $!";
+  print $of "### `$rel`\n" . join("\n", @real_rows) . "\n\n";
+  close $of;
+}
+PERL
+}
+
 upgrade_skeleton() {
-  local rel tmp old_diff out_tpl out_cur missing extra
+  local rel tmp old_diff out_tpl out_cur missing extra afile asrc atgt asug atype seen tf
   local pname="$PROJECT_NAME"
 
   while IFS= read -r rel; do
@@ -590,6 +787,9 @@ upgrade_skeleton() {
     fi
     mkdir -p "$(dirname "$rel")"
     mv "$tmp" "$rel"
+    if [ -f "$STATE_DIR/backup/files/$rel" ]; then
+      record_title_changes "$rel" "$STATE_DIR/backup/files/$rel" "$rel"
+    fi
     CHANGED_A+=("$rel")
   done < <(manifest_a_files)
 
@@ -627,35 +827,44 @@ upgrade_skeleton() {
     instantiate_template "$TEMPLATE/$rel" "$pname" > "$STATE_DIR/outline-tpl.$$"
     outline_of "$rel" > "$STATE_DIR/outline-cur.$$"
     outline_of "$STATE_DIR/outline-tpl.$$" > "$STATE_DIR/outline-tpl.$$.n"
-    if ! diff -q "$STATE_DIR/outline-cur.$$" "$STATE_DIR/outline-tpl.$$.n" >/dev/null 2>&1; then
-      missing=$(diff "$STATE_DIR/outline-cur.$$" "$STATE_DIR/outline-tpl.$$.n" 2>/dev/null | grep '^>' | sed 's/^> //' || true)
-      extra=$(diff "$STATE_DIR/outline-cur.$$" "$STATE_DIR/outline-tpl.$$.n" 2>/dev/null | grep '^<' | sed 's/^< //' || true)
+    missing=$(required_outline_missing "$rel" "$STATE_DIR/outline-tpl.$$")
+    hier=$(hierarchy_errors "$rel")
+    num=$(numbering_errors "$rel")
+    if [ -n "$missing" ] || [ -n "$hier" ] || [ -n "$num" ]; then
+      extra=$(diff "$STATE_DIR/outline-tpl.$$.n" "$STATE_DIR/outline-cur.$$" 2>/dev/null | grep '^>' | sed 's/^> //' || true)
       {
         echo "## $rel"
         echo ""
-        echo "**模板章节大纲（对齐目标，## / ### 顺序与标题须一致）：**"
+        echo "**模板必需章节（须按顺序、按去编号后的原标题、原级别且挂在正确二级标题下；允许项目额外章节与重编号）：**"
         echo '```'
         cat "$STATE_DIR/outline-tpl.$$.n"
         echo '```'
         echo ""
-        echo "**当前项目章节大纲：**"
+        echo "**当前项目章节大纲（仅列 ## / ###）：**"
         echo '```'
         cat "$STATE_DIR/outline-cur.$$"
         echo '```'
         echo ""
-        echo "**缺失的模板章节（当前项目缺少）：**"
+        echo "**缺失的模板必需章节（当前项目缺少或顺序不符）：**"
         if [ -n "$missing" ]; then printf '%s\n' "$missing" | sed 's/^/- /'; else echo "- 无"; fi
         echo ""
-        echo "**多余或改名的章节（当前项目比模板多）：**"
+        echo "**标题层级跳级 / 超过 H4（必须修复）：**"
+        if [ -n "$hier" ]; then printf '%s\n' "$hier" | sed 's/^/- /'; else echo "- 无"; fi
+        echo ""
+        echo "**标题编号问题（必须修复）：**"
+        if [ -n "$num" ]; then printf '%s\n' "$num" | sed 's/^/- /'; else echo "- 无"; fi
+        echo ""
+        echo "**项目额外或改名的章节（允许保留）：**"
         if [ -n "$extra" ]; then printf '%s\n' "$extra" | sed 's/^/- /'; else echo "- 无"; fi
         echo ""
-        echo "对齐要求：只做章节搬移 / 合并 / 补齐，不改写已有同名章节正文；缺失章节按模板标题与正文补入；完成后保存该文件。"
+        echo "对齐要求：只补齐缺失的模板必需章节、修复标题层级跳级（如 ## 后直接出现 #### 时恢复上级标题）与标题编号问题；标题层级最多到 H4，不使用 H5/H6（出现时改为加粗段落或列表并保留内容，不新增标题）；必需子节必须挂在对应的二级标题下（标题按去编号后的名称匹配）；标题编号规则：H2 用中文数字加顿号（一、二、…），H3 用「所属 H2 序号.子节序号」（如 2.1），H4 用「H2.H3.子节序号」；插入或删除章节后整篇连续重编号；项目已有同名但缺编号的标题应补上编号并保留正文，不得重复建节；保留项目额外章节及其原有级别，禁止通过把 ## / ### 降级为更小标题来隐藏章节；不改写已有同名章节正文；缺失章节按模板标题与正文补入；修改标题或移动标题位置时，必须同步查找并更新项目中引用旧锚点的 Markdown 链接（行内、完整引用式、折叠引用式、简写引用式；引用式定义更新其目标锚点），包括 C 类及冻结文档（冻结文件仅允许更新链接锚点引用，不得改正文、标题、链接文字或路径）；完成后保存该文件。"
         echo ""
       } >> "$TICKETS_MD"
       TICKET_FILES+=("$rel")
     fi
     rm -f "$STATE_DIR/outline-tpl.$$" "$STATE_DIR/outline-cur.$$" "$STATE_DIR/outline-tpl.$$.n"
   done < <(manifest_b_files)
+
 }
 
 # ---------- 验收 ----------
@@ -673,7 +882,7 @@ verify_upgrade() {
     failures+=("A 类骨架目录未与最新模板一致: sprints/_template/")
   fi
 
-  # 2. B 类文档存在且章节大纲与模板一致；根 README 只要求存在（内容由项目维护，版本信息块由脚本收尾时确保）
+  # 2. B 类文档存在且含全部模板必需章节、无标题跳级；根 README 只要求存在（内容由项目维护，版本信息块由脚本收尾时确保）
   if [ ! -s README.md ]; then
     failures+=("根 README.md 缺失或为空")
   fi
@@ -684,18 +893,17 @@ verify_upgrade() {
       continue
     fi
     instantiate_template "$TEMPLATE/$rel" "$PROJECT_NAME" > "$STATE_DIR/expect-b.$$"
-    outline_of "$STATE_DIR/expect-b.$$" > "$STATE_DIR/expect-b.$$.n"
-    if ! diff -q <(outline_of "$rel") "$STATE_DIR/expect-b.$$.n" >/dev/null 2>&1; then
-      failures+=("B 类文档章节大纲与模板不一致: $rel")
+    if [ -n "$(required_outline_missing "$rel" "$STATE_DIR/expect-b.$$")" ]; then
+      failures+=("B 类文档缺少模板必需章节、父子归属错误或顺序不符: $rel")
+    fi
+    if [ -n "$(hierarchy_errors "$rel")" ]; then
+      failures+=("B 类文档标题层级跳级或超过 H4: $rel")
+    fi
+    if [ -n "$(numbering_errors "$rel")" ]; then
+      failures+=("B 类文档标题编号不连续或错号: $rel")
     fi
     rm -f "$STATE_DIR/expect-b.$$" "$STATE_DIR/expect-b.$$.n"
   done < <(manifest_b_files)
-
-  # 3. 冻结区（规格四文件）sha256 集合不变
-  collect_frozen_hashes > "$STATE_DIR/frozen.now"
-  if ! diff -q <(awk '{print $1}' "$STATE_DIR/frozen.sha" | sort) <(awk '{print $1}' "$STATE_DIR/frozen.now" | sort) >/dev/null 2>&1; then
-    failures+=("冻结规格四文件内容被修改或丢失（sha256 不一致）")
-  fi
 
   # 4. 废弃骨架与历史残留零存在
   while IFS= read -r p; do
@@ -731,6 +939,7 @@ verify_upgrade() {
   {
     manifest_a_files
     manifest_b_files
+    echo "*.md"
     echo "sprints/_template/*"
     while IFS= read -r a; do
       [ -n "$a" ] || continue
@@ -807,7 +1016,7 @@ update_readme_version() {
     awk -v ver="$VERSION" '
       BEGIN { done=0 }
       {
-        if (!done && /^##[[:space:]]/) {
+        if (!done && /^[ ]{0,3}##[[:space:]]/) {
           print "> **SpecRocket 框架版本**：" ver
           print "> · [SpecRocket 项目](https://github.com/Toketec/SpecRocket)"
           print ""
@@ -834,6 +1043,7 @@ apply_upgrade() {
   mkdir -p "$STATE_DIR/backup"
   : > "$STATE_DIR/actions.log"
   : > "$STATE_DIR/a-diff.md"
+  : > "$STATE_DIR/title-changes.md"
   : > "$STATE_DIR/tickets.md"
   echo applying > "$STATE_DIR/status"
   TICKETS_MD="$STATE_DIR/tickets.md"
@@ -847,7 +1057,6 @@ apply_upgrade() {
   BLOCKERS=()
 
   hash_tree > "$STATE_DIR/pre.sha"
-  collect_frozen_hashes > "$STATE_DIR/frozen.sha"
 
   upgrade_paths
   upgrade_deprecated
@@ -872,7 +1081,7 @@ apply_upgrade() {
 
 - 项目：**$PROJECT_NAME**
 - 目标版本：**$VERSION**（路径：SpecRocket 项目 → 升级）
-- 规格四文件：冻结只读，仅路径搬迁，sha256 门禁校验（已记录 $(wc -l < "$STATE_DIR/frozen.sha" | tr -d ' ') 份）
+- 规格四文件：正文冻结，仅允许随标题调整同步更新链接锚点引用（由 AI 按工单/提示词约束执行，脚本不做锚点校验）
 
 ## 脚本已完成
 
@@ -883,24 +1092,32 @@ EOF
     [ ${#DELETED[@]} -gt 0 ] && list_section "已删除废弃骨架" "${DELETED[@]}"
     if [ ${#REPORT_NOTES[@]} -gt 0 ]; then echo "## 需人工留意"; echo ""; printf -- '- %s\n' "${REPORT_NOTES[@]}"; echo ""; fi
     if [ ${#BLOCKERS[@]} -gt 0 ]; then echo "## 阻断项（未自动处理）"; echo ""; printf -- '- %s\n' "${BLOCKERS[@]}"; echo ""; fi
-    echo "## 待 AI 处理：B 类文档章节对齐"
+    echo "## 待 AI 处理：B 类文档章节 / 标题编号修复"
     echo ""
     if [ ${#TICKET_FILES[@]} -gt 0 ]; then
-      echo "章节大纲与模板不一致的文件（见 tickets.md）："
+      echo "存在B类章节 / 标题编号问题的文件（见 tickets.md）："
       printf -- '- %s\n' "${TICKET_FILES[@]}"
       cat <<'EOF'
 
-> 只处理下列文件；大纲一致的文件禁止打开或修改。
-> 章节一致就不要再动正文；四文件（requirements/plan/tasks/check）冻结禁止编辑。
+> 结构调整只处理 tickets.md 列出的文件；修改标题时须同步更新项目中所有引用旧锚点的 Markdown 链接（行内、完整引用式、折叠引用式、简写引用式），可涉及 C 类、冻结文档与根 README。C 类及冻结文档不得改正文、标题、链接文字或路径；四文件（requirements/plan/tasks/check）仅允许更新链接锚点引用。B 类文档章节一致就不要再动正文。
 EOF
     else
-      echo "无章节对齐工单。"
+      echo "无章节补齐 / 标题层级与编号修复工单。"
     fi
     cat <<'EOF'
 
-> README.md：已存在时项目自行维护，脚本只确保框架版本信息块，不做章节对齐、不改写内容；缺失时已由脚本从模板复刻。
+> README.md：已存在时项目自行维护，脚本只确保框架版本信息块，不做章节对齐、不改写内容；缺失或为空时已由脚本从模板复刻。
 
 EOF
+    if [ -s "$STATE_DIR/title-changes.md" ]; then
+      echo "## CLI 标题变更（需 AI 同步锚点引用）"
+      echo ""
+      cat "$STATE_DIR/title-changes.md"
+      cat <<'EOF'
+> 以上标题由 CLI 在迁移中修改。请查找并更新项目中所有引用旧标题锚点的 Markdown 链接（行内、完整引用式、折叠引用式、简写引用式；引用式定义更新目标锚点），更新为新标题锚点，可涉及 C 类、冻结文档与根 README；冻结文档仅允许更新链接锚点引用，不得改正文、标题、链接文字或路径。
+
+EOF
+    fi
     if [ -s "$STATE_DIR/a-diff.md" ]; then
       cat <<'EOF'
 ## 骨架文件被替换的旧内容（差异行）
@@ -912,12 +1129,28 @@ EOF
     fi
   } > "$STATE_DIR/report.md"
 
-  if [ ${#TICKET_FILES[@]} -gt 0 ]; then
+  if [ -s "$STATE_DIR/title-changes.md" ]; then
+    {
+      echo ""
+      echo "## CLI 标题变更（需同步锚点引用）"
+      echo ""
+      echo "CLI 迁移修改了以下标题，请按报告中的旧标题/新标题与锚点，更新项目中所有引用旧锚点的 Markdown 链接（行内、完整引用式、折叠引用式、简写引用式；引用式定义更新目标锚点），包括冻结文档；冻结文档仅允许更新链接锚点引用，不得改正文、标题、链接文字或路径。"
+      echo ""
+      cat "$STATE_DIR/title-changes.md"
+    } >> "$TICKETS_MD"
+  fi
+  local has_title_changes=0
+  [ -s "$STATE_DIR/title-changes.md" ] && has_title_changes=1
+  if [ ${#TICKET_FILES[@]} -gt 0 ] || [ "$has_title_changes" = "1" ]; then
     echo pending > "$STATE_DIR/status"
     echo ""
-    warn "升级未完成：${#TICKET_FILES[@]} 份 B 类文档待章节对齐"
+    if [ ${#TICKET_FILES[@]} -gt 0 ]; then
+      warn "升级未完成：${#TICKET_FILES[@]} 份文档待补齐章节 / 修复标题编号"
+    else
+      warn "升级未完成：存在 CLI 标题变更，需 AI 同步锚点引用"
+    fi
     echo "  报告与工单：$STATE_DIR/report.md"
-    echo "  AI：只处理 tickets.md 列出的文件，完成后再次运行 ./spec-rocket migrate 收尾"
+    echo "  AI：按报告/工单同步锚点引用并处理结构调整；完成后再次运行 ./spec-rocket migrate 收尾"
     if [ ${#REPORT_NOTES[@]} -gt 0 ] || [ ${#BLOCKERS[@]} -gt 0 ]; then
       echo "  另有人工留意/阻断项，见报告"
     fi

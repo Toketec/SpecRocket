@@ -33,9 +33,9 @@
 **角色识别规则**：
 
 - 混合请求按职责拆分。涉及产品设计与技术方案时，先处理 PM 的部分，再处理 Dev/TL 的部分。Step 3 由 PM 与 Dev/TL 共同评审。
-- 公共契约的维护、评审和发布分工见[公共契约维护原则](assets/README.md#公共契约维护原则)。
+- 公共契约的维护、评审和发布分工见[公共契约维护原则](assets/README.md#一公共契约维护原则)。
 
-PM 按[产品文档的编辑顺序](docs/README.md#编辑顺序pm-角色必须遵守不跳序)确认上游设计。
+PM 按[产品文档的编辑顺序](docs/README.md#二编辑顺序pm-角色必须遵守不跳序)确认上游设计。
 
 ---
 
@@ -88,7 +88,7 @@ PM 按[产品文档的编辑顺序](docs/README.md#编辑顺序pm-角色必须�
 
 **PM 交付物**：项目级产品文档与冲刺文档，必存在的文件均须存在并有内容。详情见[项目级产品文档指引](docs/README.md)和[冲刺文档指引](sprints/README.md#sprint-docs-冲刺文档详解)，按各自的必填与占位规则准备。
 
-**进入 Step 2 的条件**是项目级和冲刺必备文档均已按[产品文档必填与占位规则](docs/README.md#必填与占位规则)和[冲刺文档存在与占位规则](sprints/README.md#sprint-docs-存在与占位规则)就位，`SPRINT-features.md` 已明确冲刺目标、范围和业务验收条件，Dev/TL 已评审技术可行性，PM 与 Dev/TL 已确认适用的非功能需求可落地。
+**进入 Step 2 的条件**是项目级和冲刺必备文档均已按[产品文档必填与占位规则](docs/README.md#五必填与占位规则)和[冲刺文档存在与占位规则](sprints/README.md#三sprint-docs-存在与占位规则)就位，`SPRINT-features.md` 已明确冲刺目标、范围和业务验收条件，Dev/TL 已评审技术可行性，PM 与 Dev/TL 已确认适用的非功能需求可落地。
 
 ### 4.2 Step 2 — Dev+AI 独作（AI 主力）
 
@@ -98,7 +98,7 @@ PM 按[产品文档的编辑顺序](docs/README.md#编辑顺序pm-角色必须�
 | 决策 | 示例 |
 |:----|:-----|
 | 本次迭代拆几个 spec？每个 spec 的进入/退出边界 | `spec-001-前端交互` → `spec-002-后端服务` → `spec-003-真实联调` |
-| 是否需要记录架构决策 | 按[什么时候新增 ADR](architecture/README.md#什么时候新增-adr)判断 |
+| 是否需要记录架构决策 | 按[什么时候新增 ADR](architecture/README.md#三什么时候新增-adr)判断 |
 | 跨 spec 有向依赖 | 上游契约是什么？是否可并行？哪个 spec 负责移除 Mock 并收口？ |
 | spec 重建关键信息 | 核心 API/表名、框架与依赖版本、migration 顺序、验收方式 |
 
@@ -106,10 +106,10 @@ PM 按[产品文档的编辑顺序](docs/README.md#编辑顺序pm-角色必须�
 | 产出 | 内容 |
 |:----|:-----|
 | `architecture/*.md` | 更新受影响的当前架构事实 |
-| `architecture/adrs/adr-YYYYMMDD-*.md` | 必要时[起草 ADR](architecture/README.md#什么时候新增-adr)，通过 Step 3 后作为不可变历史记录 |
-| `sprints/sp-NNN-*/specs/spec-XXX-*/` | 按[规格四文件职责与模板入口](sprints/README.md#spec-文件作用与说明)编写实现规格 |
+| `architecture/adrs/adr-YYYYMMDD-*.md` | 必要时[起草 ADR](architecture/README.md#三什么时候新增-adr)，通过 Step 3 后作为不可变历史记录 |
+| `sprints/sp-NNN-*/specs/spec-XXX-*/` | 按[规格四文件职责与模板入口](sprints/README.md#一spec-文件作用与说明)编写实现规格 |
 
-规格按[规格编写与拆分规则](sprints/README.md#spec-关系与实施规则)拆分与编写。涉及独立演进的共享边界（如跨服务、跨进程、跨语言、独立部署、对外调用、消息或文件交换、多消费方）时，在 Step 3 前明确生产方、消费方、`assets/interfaces/` 中的权威契约及兼容策略。局部接口在所属规格中定义。
+规格按[规格编写与拆分规则](sprints/README.md#二spec-关系与实施规则)拆分与编写。涉及独立演进的共享边界（如跨服务、跨进程、跨语言、独立部署、对外调用、消息或文件交换、多消费方）时，在 Step 3 前明确生产方、消费方、`assets/interfaces/` 中的权威契约及兼容策略。局部接口在所属规格中定义。
 
 **Step 2 的产出物必须让规格可独立执行、可验证、可按顺序重建**。删除实现代码后，Agent 依次执行已冻结 spec，应能恢复功能、业务逻辑、数据行为与产品外观等价的阶段交付，不要求源码逐字一致。
 
@@ -164,8 +164,8 @@ Dev 发现边界 bug → AI 推荐修复 → Dev 确认。
 3. **不跳 step**: 没有经过 Step 3 评审的 spec，AI 不能进入 Step 4 编码
 4. **不改方案**: AI 编码中发现 spec 有问题 → 停，告诉 Dev 回 Step 2/3，不能边写边改
 5. **人机协作**：AI 可编辑项目文件，改动按[Step 4 的交付要求](#44-step-4--ai-按-spec-执行ai-编码)展示并交由用户提交。
-6. **跨 spec 依赖**：下游在本规格的 `requirements.md` 的 `Context from Dependencies` 中记录必要的上游契约摘要（≤15 行）。实现时通过摘要获取上游信息，涉及共享边界时还须按引用核对 `assets/interfaces/` 的当前权威契约。依赖方向、只读约束及收口责任见[跨规格依赖与收口](sprints/README.md#spec-跨规格依赖与收口)。
-7. **架构决策变更**：按[什么时候新增 ADR](architecture/README.md#什么时候新增-adr)处理。
+6. **跨 spec 依赖**：下游在本规格的 `requirements.md` 的 `Context from Dependencies` 中记录必要的上游契约摘要（≤15 行）。实现时通过摘要获取上游信息，涉及共享边界时还须按引用核对 `assets/interfaces/` 的当前权威契约。依赖方向、只读约束及收口责任见[跨规格依赖与收口](sprints/README.md#三spec-跨规格依赖与收口)。
+7. **架构决策变更**：按[什么时候新增 ADR](architecture/README.md#三什么时候新增-adr)处理。
 8. **禁止自动 git commit/push**: 先展示改动，等用户确认
 9. **禁止全局派生状态**: Agent 不得为了自身校验、变更检测、契约维护或其他内部需要，在项目内保存或跨文件复制 hash（哈希）、版本号、时间戳、指纹、摘要等派生信息，也不得因此修改与当前业务任务无关的文件。此类需求只在必要时换用其他方案解决。以避免产生大量没有实际业务价值的 diff，增加人工审核成本。
 10. **AI 工具无关性（Tool Independence）**:
@@ -189,7 +189,7 @@ Dev 发现边界 bug → AI 推荐修复 → Dev 确认。
 
 ## 六、目录角色与产出规范
 
-### 目录结构总览
+### 6.1 目录结构总览
 
 ```
 project-root/
@@ -262,18 +262,18 @@ project-root/
 └── .gitignore
 ```
 
-### 各目录职责
+### 6.2 各目录职责
 
 | 目录 | 类型 | 用途 |
 | :--- | :--- | :--- |
 | `docs/` | **产品域** | 全版本通用的产品规划文档（概览/非功能/视觉/白皮书），见[产品文档指引](docs/README.md) |
-| `architecture/` | **架构域** | 维护三份当前架构文档，见[架构文档指引](architecture/README.md)。`adrs/` 保存已评审的架构决策并解释变更原因，见[什么时候新增 ADR](architecture/README.md#什么时候新增-adr) |
+| `architecture/` | **架构域** | 维护三份当前架构文档，见[架构文档指引](architecture/README.md)。`adrs/` 保存已评审的架构决策并解释变更原因，见[什么时候新增 ADR](architecture/README.md#三什么时候新增-adr) |
 | `sprints/sp-NNN-*/docs/` | **冲刺域** | PM 维护本次冲刺的产品设计、功能范围和业务验收条件，见[冲刺文档指引](sprints/README.md#sprint-docs-冲刺文档详解) |
 | `sprints/sp-NNN-*/specs/` | **规格域** | Dev 维护本次冲刺的技术规格，多个 spec 共同覆盖本次迭代的开发任务，见[冲刺规格指引](sprints/README.md#spec-规格文档详解) |
 | `apps/` `businesses/` `tools/` | **实现域** | 以代码为主（前端/客户端、后端服务、辅助工具；可只含配置与镜像构建），不再携带规格。规格统一在迭代容器内。**三者的归类见下方判定规则** |
 | `assets/` | **运营资产** | [运营资产分类与归位规则](assets/README.md) |
 
-### apps / businesses / tools 内部配置说明与归类判定（新建或调整模块前必读）
+### 6.3 apps / businesses / tools 内部配置说明与归类判定（新建或调整模块前必读）
 
 > 内部配置说明：
 
@@ -317,6 +317,7 @@ project-root/
 
 - 产品、当前架构、冲刺、计划和需求文档只描述当前有效的设计、约束与实现，不维护“最近变更”“最后更新”、修订历史或文档生命周期状态；历史由 Git 提供。`architecture/adrs/` 是唯一的架构决策历史例外。
 - 根 `README.md` 保留页首排版、徽章、导航，以及「快速开始」「目录结构」「技术栈」「团队」「项目进度」的标题、顺序和基本排版。内部按项目事实更新内容，可增加子节或真实演示。项目整体的粗粒度功能进度只在「项目进度」维护，不描述实现细节。
+- 文档标题编号：除一级标题外均带编号——二级标题用中文数字加顿号（`## 一、`），三级和四级用对应章节的阿拉伯数字小数点（`### 1.1`、`#### 1.1.1`）；标题层级最多到 H4，不使用 H5/H6，更深层级改用列表、加粗标签或拆分文档；插入或删除章节时重排后续编号，保持连续，修改标题时同步更新文档内锚点链接。
 - 规格中的 `tasks.md` 与 `check.md` 必须维护任务、自检和人工验收状态，这是规格执行闭环的一部分。
 - 业务实体状态、UI 状态机和兼容性版本要求属于设计事实，不属于项目进度状态，应在对应设计中正常维护。
 - `assets/interfaces/` 中的公共契约属于代码实现的一部分，每个接口只保留一份当前有效的权威定义，并与实现同步修改；不按日期或修订号复制历史契约。
@@ -328,7 +329,7 @@ project-root/
 
 按最新版模板将正文写清、引用直达的规则同步到现有目录指引，保留项目专属内容。迁移时把已明确的实现与验收事实补入待实施规格四文件，需要决策的内容交 Step 2/3 处理。
 
-### Phase 0（30分钟）
+### 8.1 Phase 0（30分钟）
 
 使用 SpecRocket 创建骨架：
 
@@ -341,7 +342,7 @@ mkdir -p apps/ businesses/ tools/ architecture/adrs docs/ sprints/
 mkdir -p assets/{interfaces,standards,manuals,archive}
 ```
 
-### Phase 1: 收敛当前架构与历史 ADR
+### 8.2 Phase 1: 收敛当前架构与历史 ADR
 
 - 先在 `MIGRATION-REPORT.md` 中把每份旧 ADR/架构资料分类为“当前有效、纯历史、混合”，再结合代码、数据迁移、部署配置和公共契约，把全部当前事实收敛到 `architecture.md`、`data-model.md`、`runtime.md`
 - 三份当前架构必须能脱离 ADR 独立说明系统边界、模块链路、数据生命周期、运行拓扑与失败恢复；ADR 只解释为什么决策
@@ -349,7 +350,7 @@ mkdir -p assets/{interfaces,standards,manuals,archive}
 - 旧 `assets/configs/` 或根目录 `config/` 按引用关系并入所属实现模块，同步配置路径和 `assets/README.md`、`architecture/runtime.md` 中的旧指引。根目录旧 `archive/` 归入 `assets/archive/`，同名内容保留两份并复核。
 - 根目录 `AGENTS.md` / `CLAUDE.md` 按最新模板整文件替换前，脚本会将新旧差异写入临时的 `MIGRATION-REPORT.md`。检查其中被删除的内容：已在其他权威文档存在、已失效或属于旧框架的内容保持删除；仍有效且仅存于旧入口的项目信息，按语义归入对应权威位置
 
-### Phase 2: 为存量功能写 Retrospec（3 文件，无 plan.md）
+### 8.3 Phase 2: 为存量功能写 Retrospec（3 文件，无 plan.md）
 
 - `requirements.md`: 当前功能 + 边界 + 已知问题
 - `tasks.md`: 记录已存在的功能点
@@ -359,9 +360,9 @@ Retrospec 用这三个文件记录已有行为和验收基线。改动这些功�
 
 已有四文件规格还需补齐架构基线、进入状态、实现程度、退出状态、临时实现与收口责任；已完成规格只补事实，不改写当时交付边界。
 
-### Phase 3: 新功能强制走 Sprint → 当前架构/必要 ADR → spec 流程
+### 8.4 Phase 3: 新功能强制走 Sprint → 当前架构/必要 ADR → spec 流程
 
-### Phase 4: 逐步覆盖存量
+### 8.5 Phase 4: 逐步覆盖存量
 
 > 每次 sprint 选 1 个模块写 Retrospec，逐步覆盖。
 
@@ -382,7 +383,7 @@ Retrospec 用这三个文件记录已有行为和验收基线。改动这些功�
 
 ## 十、快速参考
 
-### 创建新项目（推荐：使用 SpecRocket）
+### 10.1 创建新项目（推荐：使用 SpecRocket）
 
 ```bash
 # 从完整框架创建尚不存在的项目目录
@@ -395,7 +396,7 @@ cd "项目名"
 
 > SpecRocket 是 agent 无关的 CLI 引导工具。所有 Agent 以 `AGENTS.md` 为通用协作入口；`CLAUDE.md` 只为 Claude Code 提供引用入口。
 
-### 手动操作（无 SpecRocket）
+### 10.2 手动操作（无 SpecRocket）
 
 ```bash
 # 人工确认开启下一冲刺后创建（NNN 为下一编号）

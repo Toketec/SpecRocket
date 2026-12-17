@@ -24,7 +24,7 @@
   <a href="#-the-5-step-development-flow">📋 The 5-Step Flow</a> •
   <a href="#-comparison-with-alternatives">⚔️ Comparison</a> •
   <a href="#-use-cases">🏗️ Use Cases</a> •
-  <a href="README.md#-项目进度">🗺️ Project Status</a>
+  <a href="#-project-status">🗺️ Project Status</a>
 </p>
 
 <p align="center">
@@ -150,7 +150,7 @@ cd "my-project"
 
 The project skeleton is ready. You can edit `docs/product-overview.md` to start writing product docs.
 
-The project’s root README is generated from the [shared template](template/README.md), with a consistent header, navigation, five core sections, and the SpecRocket version. Fill in project details within that layout. You can add subsections or real demos as needed.
+The project’s root README is generated from the [shared template](template/README.md), with a consistent header, navigation, five numbered core sections, and the SpecRocket version. Fill in project details within that layout. You can add subsections or real demos as needed.
 
 > Omit the argument to enter a project name at the prompt. Both forms create a new subdirectory with that name in the current directory, which can already contain files or folders. Use `migrate` for an existing project.
 
@@ -209,7 +209,7 @@ You: Enter ~/projects/legacy-app
 |:--------|:-------------|:---------|:----------|
 | `init` | Create a project subdirectory with the project name and initialize Git. If you omit the name, the command asks for it first | Depends on whether a name is supplied | 📟 Manual / 🤖 Slash command |
 | `brainstorm` | Guided product doc → sprint creation, then refine the project README | 💬 5 questions | 🤖 AI slash command |
-| `migrate` | Automatic routing: SpecRocket projects → upgrade (align with the latest template skeleton, freeze spec files, align chapter outlines, zero residue; an existing root README only gets the framework version block); other projects → rebuild (intervene → understand → preserve → rebuild) | 🔄 Leaves source code intact | 🤖 AI slash command |
+| `migrate` | Automatic routing: SpecRocket projects → upgrade (align with the latest template skeleton, keep spec bodies frozen while allowing anchor references to be updated with heading changes, verify required template chapters, parent-child placement, and heading numbering, zero residue; an existing root README only gets the framework version block); other projects → rebuild (intervene → understand → preserve → rebuild) | 🔄 Leaves source code intact | 🤖 AI slash command |
 | `preview` | Generate full project overview page | 👁️ Instant | 🤖 AI slash command |
 | `update` | Reinstall the complete SpecRocket Skill through the current agent's standard installation process | ⚡ Instant | 🤖 Slash command |
 
