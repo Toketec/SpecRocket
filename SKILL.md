@@ -3,7 +3,7 @@ name: spec-rocket
 description: "斜杠命令 /spec-rocket — 规格驱动开发（SDD）框架。子命令：init, brainstorm, migrate, preview, update。"
 license: MIT
 metadata:
-  version: "5.3.5"
+  version: "5.3.6"
 ---
 
 # `/spec-rocket` — SpecRocket 项目引导命令
@@ -154,7 +154,7 @@ SpecRocket/                      ← 本仓库
 
    | # | 问题 | 写入哪里 |
    |:--|:-----|:---------|
-   | 5 | 第一个版本准备发布哪些功能？给这个版本取一个简短名称。 | 创建 `sprints/sp-001-冲刺名/` 从 _template |
+   | 5 | 第一个版本准备发布哪些功能？给这个版本取一个简短名称。 | 创建 `sprints/sp-001-冲刺名/` 从 _template（复制后删除 `specs/_template` 冗余副本） |
 
    复制完整冲刺模板，按 `sprints/README.md` 的「Sprint-Docs 冲刺文档详解」准备产品设计。`SPRINT-features.md` 记录冲刺目标、范围、功能清单、用户使用流程和业务验收条件，以 `F-001` 形式编号，并与场景、优先级保持一致。`user-scenarios.md` 记录用户旅程和用例，`business-flows.md` 记录业务执行流程。本冲刺无新增或受影响的场景、流程时，对应文件可写一行说明并引用沿用的设计。目标或范围待确认时，`SPRINT-features.md` 可暂时占位。功能达到 5 项时建议写 `functional-overview.md` 作为索引，UML 按需绘制，客户端项目建议提供设计说明和交互原型。
 
@@ -499,21 +499,16 @@ PM + Dev 评审
 
 ### Specs 目录层级（v4.0）
 
-每个冲刺容器内有 `specs/` 规格库，内含 `_template/`（四文件模板）+ 每个规格一个"编号+描述"独立目录：
+规格模板位于 `sprints/_template/specs/_template/`（四文件模板）；实际冲刺的 `specs/` 不保留 `_template` 副本，创建冲刺复制模板后需删除嵌套的 `specs/_template`。
 
 ```
 sprints/sp-001-核心交易/specs/
-├── _template/                  # 规格模板（cp 建新规格）
-│   ├── requirements.md
-│   ├── plan.md
-│   ├── tasks.md
-│   └── check.md
 └── spec-001-前端收银台/        # 具体规格（编号+描述）
     ├── requirements.md
-└── ...
+    └── ...
 ```
 
-新建规格 = `cp -r specs/_template specs/spec-{XXX}-{规格名}`，编号 `spec-{三位数}` 在冲刺内递增，描述使用短横线。
+新建冲刺：`cp -r sprints/_template sprints/sp-NNN-冲刺名 && rm -rf sprints/sp-NNN-冲刺名/specs/_template`。新建规格：`cp -r sprints/_template/specs/_template sprints/sp-NNN-冲刺名/specs/spec-{XXX}-{规格名}`，编号 `spec-{三位数}` 在冲刺内递增，描述使用短横线。
 
 ## 完整使用路径
 

@@ -3,7 +3,7 @@
 > **编写者**: Dev
 > **所属冲刺**: `sprints/sp-{NNN}-{冲刺名}/`
 > **规格路径**: `sprints/sp-{NNN}-{冲刺名}/specs/spec-{XXX}-{规格名}/`
-> **新建规格**: `cp -r specs/_template specs/spec-{XXX}-{规格名}`（编号在冲刺内递增 001, 002…）
+> **新建规格**: 在项目根执行 `cp -r sprints/_template/specs/_template sprints/sp-{NNN}-{冲刺名}/specs/spec-{XXX}-{规格名}`（编号在冲刺内递增 001, 002…）
 > **覆盖范围**: 前端 `apps/{app-name}/` · 后端 `businesses/{service-name}/` · 工具 `tools/{tool-name}/`（按需填写，可多选）
 > **基于冲刺**: `sprints/sp-{NNN}-{冲刺名}/docs/SPRINT-features.md` 中的功能 F-{功能编号}
 > **当前架构基线**: {写明约束本次实现的架构结论。需核对精确定义时，直达权威章节或文件}

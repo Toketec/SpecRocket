@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # SpecRocket CLI — init / update / migrate
-# 规格驱动开发（SDD）框架的命令入口 (v5.3.5)
+# 规格驱动开发（SDD）框架的命令入口 (v5.3.6)
 # Usage:
 #   ./spec-rocket init [项目名]    # 初始化新项目（兼容 init.sh）
 #   ./spec-rocket update          # 更新当前 Skill checkout（标准安装器兜底）
@@ -11,7 +11,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VERSION="5.3.5"
+VERSION="5.3.6"
 TEMPLATE="$SCRIPT_DIR/template"
 
 # ---------- 颜色 ----------
@@ -803,6 +803,12 @@ upgrade_skeleton() {
       CHANGED_A+=("sprints/_template/")
     fi
   fi
+  # 清理实际冲刺内从模板复制的冗余规格模板；唯一规格模板仍在 sprints/_template/specs/_template
+  for sprint_tpl in sprints/sp-*/specs/_template; do
+    [ -d "$sprint_tpl" ] || continue
+    delete_path "$sprint_tpl"
+    ok "    已清理冗余规格模板: $sprint_tpl"
+  done
 
   # 根 README：不存在或为空才从模板复刻；已存在时只由 update_readme_version 维护框架版本信息块（不做章节对齐、不覆盖内容）
   if [ ! -L README.md ] && { [ ! -e README.md ] || { [ -f README.md ] && [ ! -s README.md ]; }; }; then
@@ -919,6 +925,9 @@ verify_upgrade() {
   done < <(find . -path ./.git -prune -o -path ./assets/archive/legacy-migration -prune -o -name '*.legacy*' -print 2>/dev/null)
   for dir in apps businesses tools; do
     if [ -d "$dir/_template" ]; then failures+=("旧模块模板目录仍存在: $dir/_template"); fi
+  done
+  for sprint_tpl in sprints/sp-*/specs/_template; do
+    [ -d "$sprint_tpl" ] && failures+=("冗余规格模板副本仍存在: $sprint_tpl")
   done
 
   # 5. 框架固定骨架区：多一个 / 少一个即失败

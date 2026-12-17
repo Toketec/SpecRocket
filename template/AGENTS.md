@@ -227,10 +227,9 @@ project-root/
 │   │       └── spec-001-功能名/     # 具体规格（编号+描述，cp _template 创建）
 │   │           ├── requirements.md
 │   │           └── ...
-│   └── sp-001-冲刺名/         # 具体冲刺（每次迭代一个完整容器，cp _template 创建）
+│   └── sp-001-冲刺名/         # 具体冲刺（每次迭代一个完整容器，cp _template 后删除 specs/_template）
 │       ├── docs/
 │       └── specs/
-│           ├── _template/
 │           ├── spec-001-前端用户登录/   # 前端独立规格
 │           └── spec-002-后端认证服务/   # 后端独立规格 → 可并行开发
 │
@@ -403,13 +402,14 @@ cd "项目名"
 ```bash
 # 人工确认开启下一冲刺后创建（NNN 为下一编号）
 cp -r sprints/_template sprints/sp-NNN-冲刺名
+rm -rf sprints/sp-NNN-冲刺名/specs/_template
 
 # 创建框架项目示例
 npx create-next-app@latest apps/my-app   # 前端（Next.js）
 spring init --dependencies=web,data-jpa businesses/my-service  # 后端（Spring Boot）
 
 # 创建新规格（在目标 sprint 内，编号递增）
-cp -r sprints/sp-NNN-冲刺名/specs/_template sprints/sp-NNN-冲刺名/specs/spec-XXX-功能名
+cp -r sprints/_template/specs/_template sprints/sp-NNN-冲刺名/specs/spec-XXX-功能名
 
 # 创建新 ADR（仅架构不变量变化时，单文件）
 cp architecture/adrs/_template.md "architecture/adrs/adr-$(date +%Y%m%d)-决策名.md"

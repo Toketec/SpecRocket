@@ -1,6 +1,6 @@
 # SSOT — 规格驱动开发规范手册
 
-> **版本**: 5.3.5
+> **版本**: 5.3.6
 > **用途**: 本文档是 SSOT（Single Source of Truth）规格驱动开发的完整规范。每个团队成员在加入时应阅读一次。
 > **AI 协作入口**: `AGENTS.md`（AI 读取的浓缩版，位于根目录）
 > **核心理念**: 一次冲刺 = 一个完整容器（PM 产品设计 + Dev 技术规格）。`architecture/` 维护三份当前架构事实，`architecture/adrs/` 只保存低频、不可变的架构决策历史；spec 是可执行的小迭代，记录当前架构在本阶段实现到什么程度。
@@ -587,19 +587,16 @@ cp architecture/adrs/_template.md "architecture/adrs/adr-$(date +%Y%m%d)-决策�
 
 ```
 sprints/sp-NNN-冲刺名/specs/
-├── _template/                       # 规格模板（cp 建新规格）
-│   ├── requirements.md
-│   ├── plan.md
-│   ├── tasks.md
-│   └── check.md
-└── spec-001-功能名/                 # 具体规格（编号+描述，cp _template 创建）
+└── spec-001-功能名/                 # 具体规格（编号+描述）
     ├── requirements.md
     ├── plan.md
     ├── tasks.md
     └── check.md
 ```
 
-**新建规格**：`cp -r specs/_template specs/spec-{XXX}-{规格名}`，编号在冲刺内递增（001, 002…），描述使用短横线。
+> 规格模板只保留在 `sprints/_template/specs/_template/`；创建新冲刺复制 `sprints/_template` 后必须删除 `sprints/sp-{NNN}-{冲刺名}/specs/_template`，实际冲刺只保留 `docs/` 和空的 `specs/`。
+
+**新建规格**：`cp -r sprints/_template/specs/_template sprints/sp-{NNN}-{冲刺名}/specs/spec-{XXX}-{规格名}`，编号在冲刺内递增（001, 002…），描述使用短横线。
 
 ### 5.2 四文件职责
 

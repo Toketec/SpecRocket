@@ -115,11 +115,6 @@
 - 例如一个核心交易冲刺里包含多个独立开发项：
   ```
   sprints/sp-001-核心交易/specs/
-  ├── _template/                       # 规格模板（cp 建新规格）
-  │   ├── requirements.md
-  │   ├── plan.md
-  │   ├── tasks.md
-  │   └── check.md
   ├── spec-001-前端收银台/             # 前端独立规格（可并行开发）
   │   ├── requirements.md
   │   ├── plan.md
@@ -131,7 +126,9 @@
   ```
 - 总之，**一次冲刺确定后 → 读取当前架构 → 必要时先形成 ADR 并更新当前架构 → 拆多个阶段规格完成开发**。
 
-**新建规格**：`cp -r specs/_template specs/spec-{XXX}-{规格名}`，编号在冲刺内递增（001, 002…），描述使用短横线。
+> 规格模板只保留在 `sprints/_template/specs/_template/`；创建新冲刺执行 `cp -r sprints/_template sprints/sp-{NNN}-{冲刺名}` 后，必须删除 `sprints/sp-{NNN}-{冲刺名}/specs/_template`，实际冲刺只保留 `docs/` 和空的 `specs/`。
+
+**新建规格**：`cp -r sprints/_template/specs/_template sprints/sp-{NNN}-{冲刺名}/specs/spec-{XXX}-{规格名}`，编号在冲刺内递增（001, 002…），描述使用短横线。
 
 **规格编写原则**: 规格是可独立执行和验证的实现切片，不要求每份 spec 单独完成整个业务闭环。允许明确的有向依赖，但必须有稳定契约、进入/退出状态和收口责任。Mock 与真实实现共用同一契约；没有收口 spec 的 TODO/空实现不得进入 Step 4。
 
