@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # SpecRocket CLI — init / update / migrate
-# 规格驱动开发（SDD）框架的命令入口 (v5.3.2)
+# 规格驱动开发（SDD）框架的命令入口 (v5.3.3)
 # Usage:
 #   ./spec-rocket init [项目名]    # 初始化新项目（兼容 init.sh）
 #   ./spec-rocket update          # 更新当前 Skill checkout（标准安装器兜底）
@@ -11,7 +11,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VERSION="5.3.2"
+VERSION="5.3.3"
 TEMPLATE="$SCRIPT_DIR/template"
 
 # ---------- 颜色 ----------
@@ -86,7 +86,7 @@ cmd_update() {
 }
 
 # ============================================================
-# migrate — 项目重构：介入 → 理解 → 保持 → 重构（结构层由脚本执行）
+# migrate — 项目重构：介入 → 理解 → 保持 → 重构 → Retrospec（结构层由脚本执行，Retrospec 由 AI 收尾）
 # 重构原则：转移 → 收敛 → 保留 → 删除；最终目录结构零残留
 # 内容层（理解项目/转移语义内容/保持原有设计）由 AI 斜杠命令按 SKILL.md 规则执行
 # ============================================================
@@ -1674,7 +1674,7 @@ cmd_rebuild() {
       echo ""
       echo "> 由 /spec-rocket migrate v$VERSION 生成。重构原则：**转移 → 收敛 → 保留 → 删除**。"
       echo "> 项目迁移前记录的 SpecRocket 版本：**$PROJECT_FRAMEWORK_VERSION**；目标版本：**$VERSION**。版本号用于选择迁移路径，实际结构与内容仍以项目事实为准。"
-      echo "> 请由 AI 按 SKILL.md 流程处理：②理解项目 → ③保持原有设计 → ④重构 → ⑤验收，完成后目录结构完全符合最新规范，零残留。"
+      echo "> 请由 AI 按 SKILL.md 流程处理：②理解项目 → ③保持原有设计 → ④重构 → ⑤Retrospec → 验收，完成后目录结构完全符合最新规范，零残留。"
       echo "> **阻断规则**：三份当前架构必须能脱离 ADR 独立说明系统；下方证据矩阵或协作边界矩阵存在空项，共享边界缺少生产方、消费方、权威契约或兼容策略，或任一当前有效规则仍只能从 ADR 得知时，不得删除本报告。"
       echo "> **扫描边界**：migrate 只检查 SpecRocket 框架目录、历史规则入口和已知旧结构，不按 hash、版本号、时间戳等关键词扫描项目源码、依赖、配置或普通业务文档。"
       echo ""
@@ -1810,12 +1810,21 @@ cmd_rebuild() {
   if [ "$REPORT_NEEDED" = "1" ]; then
     echo "  1. AI 读取 MIGRATION-REPORT.md 并先理解项目（②理解）"
     echo "  2. 逐项填写架构证据和协作边界；核对报告中的规则入口替换差异；如存在 assets/state/，完成其内容归位（③保持/④重构）"
-    echo "  3. 当前架构、契约、数据和旧版框架状态目录门禁通过后，才删除报告与其他 .legacy 保留项"
   else
     echo "  项目结构已是最新。AI 仍须按 SKILL.md 审计协作边界、契约和数据基线；无共享边界或持久化时明确不适用。"
   fi
   echo "  AI 按 SKILL.md 合并新版文档引用规则到现有目录指引，并核对待实施规格四文件的执行信息。"
   echo "  根 README 已存在时脚本只确保框架版本信息块；缺失或为空时已从模板复刻。"
+  echo ""
+  echo "  ⑤ Retrospec（AI 最后一步，存量功能历史规格回补）："
+  echo "    - 流程：介入 → 理解 → 保持 → 重构 → Retrospec"
+  echo "    - 按模块在 sprints/sp-NNN-*/specs/spec-NNN-xxx/ 下创建 requirements.md、tasks.md、check.md（3 文件，不写 plan.md）。"
+  echo "    - 只记录已有功能、边界、已知问题、已存在功能清单与当前行为验收基线；不写未来实现计划，不改代码。"
+  echo "    - 没有实际冲刺时先创建首个 sprints/sp-001-* 冲刺；每次冲刺优先覆盖关键存量模块，后续逐步补齐。"
+  echo "    - 新功能仍走正常四文件规格（含 plan.md）。"
+  if [ "$REPORT_NEEDED" = "1" ]; then
+    echo "    - Retrospec 验收通过，且当前架构、契约、数据和旧版框架状态目录门禁均通过后，才删除迁移报告与其他 .legacy 保留项。"
+  fi
 }
 
 # ============================================================

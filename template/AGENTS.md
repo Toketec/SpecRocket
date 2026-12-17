@@ -352,6 +352,8 @@ mkdir -p assets/{interfaces,standards,manuals,archive}
 
 ### 8.3 Phase 2: 为存量功能写 Retrospec（3 文件，无 plan.md）
 
+> **执行时机**：`migrate` 重构流程为 `介入 → 理解 → 保持 → 重构 → Retrospec`；本节的 Retrospec 只在重构完成后的最后一步按 CLI 收尾提示执行一次，不要在重构阶段提前重复执行。
+
 - `requirements.md`: 当前功能 + 边界 + 已知问题
 - `tasks.md`: 记录已存在的功能点
 - `check.md`: 当前行为作为验收基线

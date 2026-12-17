@@ -194,7 +194,7 @@ You: Enter ~/projects/legacy-app
 → You: /spec-rocket preview
 → AI: Analyzes the project → generates full overview
 → You: /spec-rocket migrate
-→ AI: Reconstructs the project (intervene → understand → preserve original design → rebuild to latest standard)
+→ AI: Reconstructs the project (intervene → understand → preserve original design → rebuild to latest standard → Retrospec)
 → Or: /spec-rocket brainstorm
 → AI: Guides you to describe the product → generates docs
 ```
@@ -209,7 +209,7 @@ You: Enter ~/projects/legacy-app
 |:--------|:-------------|:---------|:----------|
 | `init` | Create a project subdirectory with the project name and initialize Git. If you omit the name, the command asks for it first | Depends on whether a name is supplied | 📟 Manual / 🤖 Slash command |
 | `brainstorm` | Guided product doc → sprint creation, then refine the project README | 💬 5 questions | 🤖 AI slash command |
-| `migrate` | Automatic routing: SpecRocket projects → upgrade (align with the latest template skeleton, keep spec bodies frozen while allowing anchor references to be updated with heading changes, verify required template chapters, parent-child placement, and heading numbering, zero residue; an existing root README only gets the framework version block); other projects → rebuild (intervene → understand → preserve → rebuild) | 🔄 Leaves source code intact | 🤖 AI slash command |
+| `migrate` | Automatic routing: SpecRocket projects → upgrade (align with the latest template skeleton, keep spec bodies frozen while allowing anchor references to be updated with heading changes, verify required template chapters, parent-child placement, and heading numbering, zero residue; an existing root README only gets the framework version block); other projects → rebuild (intervene → understand → preserve → rebuild → Retrospec) | 🔄 Leaves source code intact | 🤖 AI slash command |
 | `preview` | Generate full project overview page | 👁️ Instant | 🤖 AI slash command |
 | `update` | Reinstall the complete SpecRocket Skill through the current agent's standard installation process | ⚡ Instant | 🤖 Slash command |
 
