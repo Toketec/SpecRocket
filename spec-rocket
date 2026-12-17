@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # SpecRocket CLI — init / update / migrate
-# 规格驱动开发（SDD）框架的命令入口 (v5.3.6)
+# 规格驱动开发（SDD）框架的命令入口 (v5.3.7)
 # Usage:
 #   ./spec-rocket init [项目名]    # 初始化新项目（兼容 init.sh）
 #   ./spec-rocket update          # 更新当前 Skill checkout（标准安装器兜底）
@@ -11,7 +11,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VERSION="5.3.6"
+VERSION="5.3.7"
 TEMPLATE="$SCRIPT_DIR/template"
 
 # ---------- 颜色 ----------
@@ -668,9 +668,6 @@ upgrade_deprecated() {
     [ -f "$p" ] || continue
     archive_move "$p" "assets/archive/legacy-migration/$p"
   done
-  if [ -f LICENSE ] && head -1 LICENSE | grep -q '^MIT License$' && grep -q 'Toketec' LICENSE; then
-    archive_move LICENSE "assets/archive/legacy-migration/LICENSE"
-  fi
   find . -name .DS_Store -not -path './.git/*' -delete 2>/dev/null || true
 }
 

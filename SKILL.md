@@ -3,7 +3,7 @@ name: spec-rocket
 description: "斜杠命令 /spec-rocket — 规格驱动开发（SDD）框架。子命令：init, brainstorm, migrate, preview, update。"
 license: MIT
 metadata:
-  version: "5.3.6"
+  version: "5.3.7"
 ---
 
 # `/spec-rocket` — SpecRocket 项目引导命令
@@ -228,7 +228,7 @@ SpecRocket/                      ← 本仓库
 | B 内容底稿 | `docs/{product-overview,non-functional-reqs,visual-design,whitepaper}.md`、`architecture/{architecture,data-model,runtime}.md` | 缺失 / 空 → 从模板补齐；已存在 → 校验模板必需章节结构（按去编号标题匹配、必需子节归属正确）与标题编号 / 层级（允许额外章节与重编号） |
 | 根 `README.md`（独立规则） | 项目自行维护 | 已存在 → 只确保框架版本信息块（无则插入、有则更新版本号），不校验章节、不覆盖、不改写正文；AI 调整标题时可同步更新锚点引用；缺失或为空 → 从模板复刻 |
 | C 冻结 / 项目内容 | 既有 sprint docs、规格四文件、既有 ADR、业务代码 | 正文不改；只允许按路径映射搬迁改名、引用路径同步，以及 AI 调整标题时同步更新链接锚点引用 |
-| D 废弃骨架 / 历史残留 | 旧 `ADR/_template`、`adrs/_template`、`docs/sprints/_template`、`{apps|businesses|tools}/_template`、`assets/configs`、`assets/state`、`*.legacy*`、`ssot-convention*.md`、旧 `MIGRATION-REPORT.md`、默认 MIT 许可证等 | 纯旧模板删除；含项目内容的整体移入 `assets/archive/legacy-migration/`（只搬不改）；未知项只报告 |
+| D 废弃骨架 / 历史残留 | 旧 `ADR/_template`、`adrs/_template`、`docs/sprints/_template`、`{apps|businesses|tools}/_template`、`assets/configs`、`assets/state`、`*.legacy*`、`ssot-convention*.md`、旧 `MIGRATION-REPORT.md` 等 | 纯旧模板删除；含项目内容的整体移入 `assets/archive/legacy-migration/`（只搬不改）；未知项只报告 |
 
 > 上表的 C 类冻结、四文件正文冻结与变更白名单仅适用于**升级路径**；重构路径见下方「二、重构」的文件修改范围说明。
 

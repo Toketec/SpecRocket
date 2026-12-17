@@ -1,6 +1,6 @@
 # SSOT — 规格驱动开发规范手册
 
-> **版本**: 5.3.6
+> **版本**: 5.3.7
 > **用途**: 本文档是 SSOT（Single Source of Truth）规格驱动开发的完整规范。每个团队成员在加入时应阅读一次。
 > **AI 协作入口**: `AGENTS.md`（AI 读取的浓缩版，位于根目录）
 > **核心理念**: 一次冲刺 = 一个完整容器（PM 产品设计 + Dev 技术规格）。`architecture/` 维护三份当前架构事实，`architecture/adrs/` 只保存低频、不可变的架构决策历史；spec 是可执行的小迭代，记录当前架构在本阶段实现到什么程度。
@@ -690,7 +690,7 @@ A spec 想确认依赖方 B 的接口格式，直接在 A 的 `requirements.md` 
 | 根目录或非规范位置的实现模块 | 按服务对象和交付形态归入 `apps/`、`businesses/` 或 `tools/` | 脚本报告位置，AI 核对归类并同步引用路径 |
 | 旧 `assets/configs/` 或根目录 `config/` | 按引用关系并入 `apps/`、`businesses/` 或 `tools/` 中的所属项目 | 脚本报告旧目录以及两份指引中的旧路径。AI 核对归属并同步引用，更新 `assets/README.md` 和 `architecture/runtime.md` 的旧规则 |
 | 根目录旧 `archive/` | `assets/archive/` | 升级时脚本合并目录并报告同名冲突。重构时按目标路径归位，并核对同名内容。 |
-| 根目录 `ssot-convention*.md` 和旧框架默认 MIT 许可证 | `assets/archive/legacy-migration/` | 升级。脚本归档历史文件，自定义许可证由项目维护。 |
+| 根目录 `ssot-convention*.md` | `assets/archive/legacy-migration/` | 升级。脚本归档历史文件。 |
 | `docs/sprints/sprint-000_initial/`、`docs/sprints/_template/` | 初始冲刺归档至 `assets/archive/legacy-migration/docs-sprints/` | 升级。脚本整体归档初始冲刺，清理旧冲刺模板。 |
 
 > 脚本完成可确定的结构迁移；AI 必须按 `MIGRATION-REPORT.md` 的架构证据矩阵，把每份旧 ADR/架构资料分类为“当前有效、纯历史、混合”，并将当前有效事实映射到三份当前架构的具体章节。根目录规则入口按最新模板整文件替换前，脚本将新旧差异写入迁移报告；AI 核对其中的删除内容，已在其他权威文档存在、已失效或属于旧框架的保持删除，仍有效且仅存于旧入口的项目信息归入对应权威位置。同时逐项审计跨服务、进程、语言、独立部署、外部调用、消息/文件或多消费方边界：没有共享边界时明确标记“不适用”，不创建公共契约；存在共享边界时补齐生产方、消费方、`assets/interfaces/` 中的唯一当前权威定义、兼容策略和负责实现的 spec，缺失或冲突即阻断迁移完成。没有持久化时数据基线标记“不适用”；存在持久化时，以所属服务的 migration/schema 维护可执行字段事实，以 `architecture/data-model.md` 维护语义、归属、生命周期和不变量。契约或模型检查、生成、Mock、可视化工具由用户决定是否建设；选择建设后在 `tools/` 中按正常 spec 推进，不作为 migrate 默认产物。只有这些矩阵与门禁逐项完成、规则入口删除内容已核对并归位、三份文档通过脱离 ADR 的独立阅读门禁、其他 `.legacy` 全部核对、当前架构无模板占位后，才删除报告。
