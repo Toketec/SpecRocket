@@ -3,7 +3,7 @@ name: spec-rocket
 description: "斜杠命令 /spec-rocket — 规格驱动开发（SDD）框架。子命令：init, brainstorm, migrate, preview, update。"
 license: MIT
 metadata:
-  version: "5.3.3"
+  version: "5.3.5"
 ---
 
 # `/spec-rocket` — SpecRocket 项目引导命令
@@ -230,6 +230,8 @@ SpecRocket/                      ← 本仓库
 | C 冻结 / 项目内容 | 既有 sprint docs、规格四文件、既有 ADR、业务代码 | 正文不改；只允许按路径映射搬迁改名、引用路径同步，以及 AI 调整标题时同步更新链接锚点引用 |
 | D 废弃骨架 / 历史残留 | 旧 `ADR/_template`、`adrs/_template`、`docs/sprints/_template`、`{apps|businesses|tools}/_template`、`assets/configs`、`assets/state`、`*.legacy*`、`ssot-convention*.md`、旧 `MIGRATION-REPORT.md`、默认 MIT 许可证等 | 纯旧模板删除；含项目内容的整体移入 `assets/archive/legacy-migration/`（只搬不改）；未知项只报告 |
 
+> 上表的 C 类冻结、四文件正文冻结与变更白名单仅适用于**升级路径**；重构路径见下方「二、重构」的文件修改范围说明。
+
 **`.gitignore` 不纳入迁移**：模板里虽有初始 `.gitignore`，但各项目忽略项随开发进展各不相同，升级与重构都不读取、不覆盖、不校验它，由项目自行维护。
 
 **脚本内嵌各代路径映射：** 2.x `docs/sprints/sprint-NNN_*` → `sprints/sp-NNN-*`；`{apps|businesses|tools}/*/specs/SPEC-*` → 归属冲刺 `specs/spec-*`（解析「基于冲刺」字段，解析不出记阻断项）；`ADR/ADR-NNN_*` → `architecture/adrs/adr-*`；3.x `adrs/adr-*/` 三文件目录整体归档 `assets/archive/legacy-migration/adrs/`。目标路径已存在时升级中止并列冲突，不覆盖。
@@ -237,6 +239,8 @@ SpecRocket/                      ← 本仓库
 ### 二、重构（非 SpecRocket 项目 / 脱离骨架项目）
 
 > 仅未命中识别表的项目走此流程；SpecRocket 老版本不走重构。
+>
+> **文件修改范围**：升级路径的 C 类冻结、四文件正文冻结与变更白名单**不适用于重构**。重构是 AI 主导的一次性重构，AI 可为完成结构迁移、架构收敛和 Retrospec **修改或创建所有必要文件**（包括既有 sprint docs、规格四文件、旧 ADR、根 README、架构文档、配置和引用路径）；仍应保留原有设计事实，不无故改写与重构无关的业务代码。
 
 #### 重构流程（介入 → 理解 → 保持 → 重构 → Retrospec）
 
@@ -316,7 +320,7 @@ AI 在动手前先读项目——**理解是保持的前提，不知道原有设
 
 **第 4 步：重构（脚本 + AI）**
 
-> 本步只负责骨架、结构迁移和当前架构收敛；**不要在本步提前执行 Retrospec**，存量历史规格统一留到第 5 步执行一次，避免重复回补。
+> 本步只负责骨架、结构迁移和当前架构收敛；**不要在本步提前执行 Retrospec**，存量历史规格统一留到第 5 步执行一次，避免重复回补。本步不受升级 C 类冻结/白名单限制，可修改或创建完成重构所需的任意文件。
 
 - **补齐新骨架**：补齐缺失的 `AGENTS.md`、`docs/*`、`architecture/*`、`sprints/README.md`、`apps|businesses|tools/` 下的 `.gitkeep` 和 `assets/` 骨架文件，保留已有业务内容。
 - **归位实现模块**：把根目录或非规范位置的实现模块，按「目录归类判定」节归入 `apps/` / `businesses/` / `tools/`（**证据优先，禁止按名称**）；每个子目录直接放一个项目，沿用其框架结构或配置与镜像构建结构；移动后同步更新构建脚本、部署编排、CI 与文档中的路径。把旧 `assets/configs/` 或根目录 `config/` 的配置按引用关系并入所属项目，并同步配置路径和引用。按报告更新 `assets/README.md` 和 `architecture/runtime.md` 中的旧指引，保留有效的项目专属内容。

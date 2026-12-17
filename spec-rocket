@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # SpecRocket CLI — init / update / migrate
-# 规格驱动开发（SDD）框架的命令入口 (v5.3.3)
+# 规格驱动开发（SDD）框架的命令入口 (v5.3.5)
 # Usage:
 #   ./spec-rocket init [项目名]    # 初始化新项目（兼容 init.sh）
 #   ./spec-rocket update          # 更新当前 Skill checkout（标准安装器兜底）
@@ -11,7 +11,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VERSION="5.3.3"
+VERSION="5.3.5"
 TEMPLATE="$SCRIPT_DIR/template"
 
 # ---------- 颜色 ----------
@@ -1677,6 +1677,7 @@ cmd_rebuild() {
       echo "> 请由 AI 按 SKILL.md 流程处理：②理解项目 → ③保持原有设计 → ④重构 → ⑤Retrospec → 验收，完成后目录结构完全符合最新规范，零残留。"
       echo "> **阻断规则**：三份当前架构必须能脱离 ADR 独立说明系统；下方证据矩阵或协作边界矩阵存在空项，共享边界缺少生产方、消费方、权威契约或兼容策略，或任一当前有效规则仍只能从 ADR 得知时，不得删除本报告。"
       echo "> **扫描边界**：migrate 只检查 SpecRocket 框架目录、历史规则入口和已知旧结构，不按 hash、版本号、时间戳等关键词扫描项目源码、依赖、配置或普通业务文档。"
+      echo "> **文件修改范围**：重构路径不适用升级路径的 C 类冻结、四文件正文冻结与变更白名单；AI 可为完成结构迁移、架构收敛与 Retrospec 修改或创建所有必要文件（含既有 sprint docs、规格四文件、旧 ADR、根 README 等）。"
       echo ""
       echo "## 迁移映射表（旧 → 新）"
       echo ""
@@ -1780,6 +1781,16 @@ cmd_rebuild() {
       echo "- [ ] 系统由哪些运行单元和故障域组成，如何配置、判活、扩缩、备份和恢复？"
       echo "- [ ] 每项当前有效/混合来源都已映射到具体章节，没有当前规则只留在 ADR？"
       echo ""
+      echo "## Retrospec（存量规格回补，必须完成）"
+      echo ""
+      echo "> 重构路径不受升级 C 类冻结/变更白名单限制；AI 可为完成 Retrospec 修改或创建 sprint docs、规格、README 等必要文件。"
+      echo ""
+      echo '- [ ] 为存量功能按模块创建 `sprints/sp-NNN-*/specs/spec-NNN-xxx/` 下的 `requirements.md`、`tasks.md`、`check.md`（3 文件，无 `plan.md`）'
+      echo '- [ ] 没有实际冲刺时，先创建首个 `sprints/sp-001-*` 冲刺；编号在冲刺内递增'
+      echo '- [ ] 只记录已有功能、边界、已知问题、已存在功能清单与当前行为验收基线，不写未来实现计划'
+      echo '- [ ] 新功能仍使用含 `plan.md` 的四文件实现规格'
+      echo '- [ ] Retrospec 验收通过，且其他迁移门禁通过后，才删除本报告与 `.legacy` 保留项'
+      echo ""
       echo "## 待 AI 处理项"
       echo ""
       if [ ${#LEGACY_NOTES[@]} -gt 0 ]; then report_items "旧结构与指引待核对" "" "${LEGACY_NOTES[@]}"; fi
@@ -1815,6 +1826,7 @@ cmd_rebuild() {
   fi
   echo "  AI 按 SKILL.md 合并新版文档引用规则到现有目录指引，并核对待实施规格四文件的执行信息。"
   echo "  根 README 已存在时脚本只确保框架版本信息块；缺失或为空时已从模板复刻。"
+  echo "  重构路径不受升级 C 类冻结/变更白名单限制；AI 可按需修改或创建所有必要文件（含既有 sprint docs、规格、ADR、README）。"
   echo ""
   echo "  ⑤ Retrospec（AI 最后一步，存量功能历史规格回补）："
   echo "    - 流程：介入 → 理解 → 保持 → 重构 → Retrospec"
